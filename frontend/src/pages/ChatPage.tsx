@@ -31,6 +31,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
 import { MarkdownView } from "@/components/MarkdownView";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ZhiqiuAvatar } from "@/components/BrandArt";
 
 interface LocalChatMsg {
   id: string;
@@ -80,6 +81,14 @@ export function ChatPage() {
     queryKey: ["models"],
     queryFn: () => apiFetch<ModelsResponse>("/api/v1/models"),
   });
+
+  const { data: identity } = useQuery({
+    queryKey: ["identity"],
+    queryFn: () =>
+      apiFetch<{ ai_name: string; ai_nickname?: string; avatar_style?: string }>("/api/v1/identity"),
+  });
+  const aiDisplayName = identity?.ai_nickname?.trim() || identity?.ai_name?.trim() || "拾忆";
+  const aiAvatarStyle = identity?.avatar_style || "wutong-teal";
 
   // Load messages when selecting an existing conversation
   useEffect(() => {
@@ -491,12 +500,10 @@ export function ChatPage() {
         <div className="flex-1 overflow-y-auto px-6 py-6">
           <div className="max-w-3xl mx-auto space-y-6">
             {messages.length === 0 && (
-              <div className="text-center py-20 space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-accent-soft text-accent flex items-center justify-center mx-auto">
-                  <Sparkles className="w-5 h-5" />
-                </div>
+              <div className="text-center py-16 space-y-3.5">
+                <ZhiqiuAvatar size={60} styleKey={aiAvatarStyle} breathing className="mx-auto" />
                 <h2 className="text-lg font-serif font-semibold text-ink">
-                  {ephemeral ? "临时对话空间" : "和「拾忆」开始一段对话"}
+                  {ephemeral ? "临时对话空间" : `和${aiDisplayName}开始一段对话`}
                 </h2>
                 <p className="text-xs text-ink-muted max-w-md mx-auto leading-relaxed">
                   每次回答都会结合你的真实历史记忆并标注引用来源；没有记录时会坦诚说明不知道，绝不虚构经历。

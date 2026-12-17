@@ -55,6 +55,9 @@ class BehaviorSettings(BaseModel):
     allow_private_to_cloud: bool = False
     auto_backup_enabled: bool = False
     auto_backup_interval_days: int = 7
+    run_mode: str = "balanced"  # light | balanced | local_only
+    lan_sync_enabled: bool = False
+    app_lock_pin_hash: str = ""  # Optional UI screen-lock SHA-256 hash (distinct from AES-256 data encryption)
 
 
 class ProviderRuntimeOverride(BaseModel):

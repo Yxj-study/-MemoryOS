@@ -73,9 +73,18 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
     SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
     page_errors: list[str] = []
 
-    # Prepare a sample ChatGPT export ZIP for wizard E2E test
+    # Prepare a sample ChatGPT export ZIP for wizard E2E test (includes a past-year same-day entry for On This Day)
     zip_path = tmp_path / "sample_chatgpt_export.zip"
+    now_utc = datetime.now(timezone.utc)
     t_2026 = datetime(2026, 5, 18, 9, 0, tzinfo=timezone.utc).timestamp()
+    t_last_year_today = datetime(
+        max(2020, now_utc.year - 1),
+        now_utc.month,
+        min(now_utc.day, 28),
+        14,
+        30,
+        tzinfo=timezone.utc,
+    ).timestamp()
     cgpt_sample = [
         {
             "id": "pw-conv-2026",
@@ -94,13 +103,37 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
                         "create_time": t_2026,
                         "content": {
                             "parts": [
-                                "我希望2026年顺利毕业，工作顺利，等忙完了想亲手做一个能陪我聊天的小机器人。我的导师叫曾老师。"
+                                "我希望2026年顺利毕业，工作顺利，等忙完了想亲手做一个能陪我聊天的小机器人。我的导师叫林老师。"
                             ]
                         },
                     },
                 }
             },
-        }
+        },
+        {
+            "id": "pw-conv-on-this-day",
+            "title": "去年的今天写下的记录",
+            "create_time": t_last_year_today,
+            "update_time": t_last_year_today,
+            "current_node": "n2",
+            "mapping": {
+                "n2": {
+                    "id": "n2",
+                    "parent": None,
+                    "children": [],
+                    "message": {
+                        "id": "n2",
+                        "author": {"role": "user"},
+                        "create_time": t_last_year_today,
+                        "content": {
+                            "parts": [
+                                "去年今天在图书馆整理了大语言模型和长期记忆架构的笔记，决定将来做一个真正能陪伴自己的系统。"
+                            ]
+                        },
+                    },
+                }
+            },
+        },
     ]
     with zipfile.ZipFile(zip_path, "w") as zf:
         zf.writestr("conversations.json", json.dumps(cgpt_sample, ensure_ascii=False))
@@ -112,24 +145,38 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
             page = context.new_page()
             page.on("pageerror", lambda err: page_errors.append(str(err)))
 
-            # Step A: Load root & complete 7-step Onboarding Wizard
+            # Step A: Load root & complete 8-step Universal Onboarding Wizard (using neutral demo data)
             page.goto(base_url, wait_until="networkidle")
             page.get_by_test_id("onboarding-modal").wait_for(state="visible", timeout=8000)
+            page.wait_for_timeout(250)
             page.screenshot(path=str(SCREENSHOT_DIR / "01_onboarding.png"))
 
             page.get_by_test_id("onboarding-next").click()  # Step 1 -> 2
-            page.get_by_test_id("onboarding-username").fill("杰少")
+            page.get_by_test_id("onboarding-username").fill("小林")
             page.get_by_test_id("onboarding-next").click()  # Step 2 -> 3
-            page.get_by_test_id("onboarding-ainame").fill("拾忆")
-            page.get_by_test_id("onboarding-next").click()  # Step 3 -> 4
-            page.get_by_test_id("onboarding-next").click()  # Step 4 -> 5
-            page.get_by_test_id("onboarding-next").click()  # Step 5 -> 6
-            page.get_by_test_id("onboarding-next").click()  # Step 6 -> 7
+            page.get_by_test_id("onboarding-ainame").fill("拾光")
+            page.get_by_test_id("onboarding-ainickname").fill("小光")
+            page.get_by_test_id("onboarding-next").click()  # Step 3 -> 4 (Avatar & speaking style)
+            page.wait_for_timeout(250)
+            page.screenshot(path=str(SCREENSHOT_DIR / "01b_onboarding_avatar.png"))
+
+            page.get_by_test_id("onboarding-next").click()  # Step 4 -> 5 (Run mode & brain selection + live probe)
+            page.wait_for_timeout(600)
+            playwright_sync.expect(page.get_by_test_id("onboarding-modal")).to_contain_text("为 拾光 选择运行模式与模型")
+            page.screenshot(path=str(SCREENSHOT_DIR / "01c_onboarding_models.png"))
+
+            page.get_by_test_id("onboarding-next").click()  # Step 5 -> 6 (Configure model)
+            page.get_by_test_id("onboarding-next").click()  # Step 6 -> 7 (Import)
+            page.get_by_test_id("onboarding-next").click()  # Step 7 -> 8 (Welcome)
+            page.wait_for_timeout(250)
+            playwright_sync.expect(page.get_by_test_id("onboarding-modal")).to_contain_text("欢迎回家，小林")
+            page.screenshot(path=str(SCREENSHOT_DIR / "01d_onboarding_welcome.png"))
+
             page.get_by_test_id("onboarding-finish").click()
             page.get_by_test_id("onboarding-modal").wait_for(state="hidden", timeout=5000)
 
-            # Verify personalized greeting & clean empty guide (ZERO fake data)
-            playwright_sync.expect(page.get_by_test_id("home-greeting")).to_contain_text("杰少", timeout=5000)
+            # Verify personalized greeting with dynamic user + AI name & clean empty guide (ZERO fake data)
+            playwright_sync.expect(page.get_by_test_id("home-greeting")).to_contain_text("小林", timeout=5000)
             page.get_by_test_id("home-empty-guide").wait_for(state="visible")
             page.screenshot(path=str(SCREENSHOT_DIR / "02_home_empty_light.png"))
 
@@ -163,6 +210,10 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
                 cited_btns.first.click()
                 page.wait_for_timeout(400)
             page.screenshot(path=str(SCREENSHOT_DIR / "05_chat_stream_and_provenance.png"))
+            close_drawer = page.get_by_test_id("close-detail-drawer")
+            if close_drawer.count() > 0:
+                close_drawer.click()
+                page.wait_for_timeout(200)
 
             # Step E: Past Self (往日的我) snapshot & historical chat
             page.get_by_test_id("nav-pastself").click()
@@ -186,10 +237,14 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
             page.wait_for_timeout(900)
             page.screenshot(path=str(SCREENSHOT_DIR / "08_memory_star_map.png"))
 
-            # Step G: Model Settings & Dark Mode Verification
+            # Step G: Model Settings, System Settings & Dark Mode Verification
             page.get_by_test_id("nav-models").click()
-            page.wait_for_timeout(400)
+            page.wait_for_timeout(500)
             page.screenshot(path=str(SCREENSHOT_DIR / "09_models_settings.png"))
+
+            page.get_by_test_id("nav-settings").click()
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(SCREENSHOT_DIR / "11_settings_ai_avatar.png"))
 
             page.get_by_test_id("theme-toggle").click()
             page.get_by_test_id("nav-home").click()
@@ -204,6 +259,9 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
     assert not page_errors, f"Uncaught frontend page errors: {page_errors}"
     for name in (
         "01_onboarding.png",
+        "01b_onboarding_avatar.png",
+        "01c_onboarding_models.png",
+        "01d_onboarding_welcome.png",
         "04_home_with_data_light.png",
         "05_chat_stream_and_provenance.png",
         "06_past_self_capsule.png",
@@ -211,5 +269,6 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
         "08_memory_star_map.png",
         "09_models_settings.png",
         "10_home_dark_mode.png",
+        "11_settings_ai_avatar.png",
     ):
         assert (SCREENSHOT_DIR / name).is_file(), f"Missing screenshot: {name}"

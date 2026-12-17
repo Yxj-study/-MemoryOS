@@ -60,6 +60,21 @@
 - [x] Windows 一键启动（`启动拾忆.bat`、`停止拾忆.bat`、`环境检查与修复.bat`、`创建桌面快捷方式.bat`）与独立桌面软件封装工程（`desktop/memoryos_desktop.py`、`MemoryOS.spec`、`installer.iss`、`shiyi.ico`）。
 - [x] 实测验证：`python -m pytest E:\MemoryOS\tests -v` **20/20 全部通过（21.84s）**；真实 `BAAI/bge-m3` + `Ollama qwen3.5:9b` / `deepseek-r1:8b` 验收通过（见 `docs/REAL_MODEL_TEST_REPORT.md`）；1k/10k/100k 合成压测通过（见 `docs/PERFORMANCE_REPORT.md`）；独立桌面程序 `dist/MemoryOS/MemoryOS.exe`（169.08 MB）与 Windows 安装包 `dist/installer/MemoryOS_Shiyi_Setup_0.2.0.exe`（45.28 MB）构建并实测剥离 Python/Node `PATH` 独立启动及重装数据保全通过。
 
+### 已完成（Phase 3 第一批：产品化、无服务器 Local-First 架构、移动端与 Capacitor — 2026-12-17 实测通过）
+- [x] **产品级品牌与 UI/UX 精修**：保留米白+低饱和青绿主色并加入秋叶金色强调色，新增独立 SVG 品牌标识 `ShiyiLogo`、四款梧桐叶专属头像 `ZhiqiuAvatar` 与各模型供应商官方风格 SVG Logo。
+- [x] **开发者数据彻底分离与白名单隐私审计**：新增 `scripts/release_privacy_audit.py`，白名单扫描 89+ 个公开文件零密钥/零个人称呼/零数据文件通过；原开发者 `%LOCALAPPDATA%\MemoryOS\data` 完整保留不受影响。
+- [x] **无服务器 Local-First 客户端引擎（`frontend/src/engine/`）**：实现 IndexedDB 本地独立存储（含 Local-First 同步信封）、客户端 CJK/EN BM25 与「往日的我」时间防火墙、客户端隐私守卫（零静默云端降级）、OpenAI-Compatible 直连流式对话、离线操作队列及局域网按需双向同步（`localDb.ts` / `localRetrieval.ts` / `localLlm.ts` / `syncClient.ts` / `localRouter.ts`）。
+- [x] **8 步通用新用户初始化与硬件三档模式**：新增随机 AI 灵感取名、交流风格选择、硬件自动检测（`GET /api/v1/system/hardware`）与轻量/均衡/完全本地三档运行模式，内置各模型厂商官方申请指引。
+- [x] **独立手机端五栏界面 + PWA + Capacitor 原生工程**：实现 `<768px` 底部五栏导航（首页 / 记忆 / 居中突出对话 / 时光 / 我的）、随手拍照与显式授权语音输入、`manifest.webmanifest` + `sw.js` 离线缓存、定制图标及完整 `frontend/android/` 与 `frontend/ios/` 原生工程（附 `docs/MOBILE_BUILD_GUIDE.md`）。
+- [x] **后端局域网一次性配对与冲突保留同步（Schema v003）**：新增 `memoryos/sync/manager.py` 与 `/api/v1/sync/*`、来源拦截中间件；支持 5 分钟单次配对码（不含 API Key）、设备撤销与多设备并发编辑双版本保留。
+- [x] **实测验证**：全量 **24 / 24 项测试全部通过**（含 Playwright 390×844 纯静态无服务器离线 IndexedDB 运行 → 局域网配对双向同步 → 关闭桌面端后手机继续离线浏览全流程实测），实测截图归档于 `docs/screenshots/mobile_01..05.png` 及 `01..11.png`。
+
+### 明天接力待办（Phase 3 剩余收尾与第二批）
+1. 核对并查看最新 `docs/screenshots/mobile_01..05.png` 与桌面截图视觉细节。
+2. 执行白名单打包脚本生成干净公开测试版发布包：`dist/MemoryOS-Setup-0.1.0.exe`、`dist/MemoryOS-Portable-0.1.0.zip`、`SHA256SUMS.txt` 并执行发布目录二次隐私扫描与无 Python/Node 冒烟验证。
+3. 补充 `README_CN.md`、更新 `CHANGELOG.md`（`v0.1.0-beta`）并输出完整《第三阶段第一批交付与验收报告》（如实标注 Android APK 缺 JDK 17/Android SDK、iOS IPA 缺 macOS/Xcode 待验证）。
+4. 后续第二/三批：多端私服部署（Docker + PostgreSQL）、应用内可选锁屏密码界面、更多历史导入器（Gemini/Claude/DeepSeek）。
+
 ### 已知工程经验记录（便于后续模型接力）
 - SQLite 中 `conversations` 与 `messages` 存在 `ON DELETE CASCADE` 外键约束：**严禁**对 `conversations` 使用 `INSERT OR REPLACE`（会导致重命名会话时级联删除子消息），必须使用 `INSERT ... ON CONFLICT(conversation_id) DO UPDATE SET ...`（已修复并通过集成测试）。
 - Windows Anaconda 环境下 `faiss` 与 `torch` 同时加载可能触发 OpenMP（`libiomp5md.dll`）重复初始化冲突：`MemoryEvaluator._measure_vram_mb()` 仅在 `sys.modules` 已加载 `torch` 时读取显存，避免轻量 CPU 评测引入多余 DLL 冲突。

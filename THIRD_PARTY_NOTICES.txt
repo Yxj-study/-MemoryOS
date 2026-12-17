@@ -1,0 +1,38 @@
+MemoryOS (拾忆) — Third-Party Software Notices & Licenses
+============================================================
+
+This product incorporates or links the following open-source libraries.
+All trademarks belong to their respective owners.
+
+Python Backend & Desktop Packaging:
+- FastAPI (MIT License) — https://github.com/fastapi/fastapi
+- Starlette / Uvicorn (BSD-3-Clause) — https://www.uvicorn.org/
+- Pydantic v2 (MIT License) — https://github.com/pydantic/pydantic
+- httpx (BSD-3-Clause) — https://github.com/encode/httpx
+- cryptography (Apache-2.0 / BSD) — https://cryptography.io/
+- keyring (MIT License) — https://github.com/jaraco/keyring
+- faiss-cpu (MIT License) — https://github.com/facebookresearch/faiss
+- rank-bm25 (Apache-2.0) — https://github.com/dorianbrown/rank_bm25
+- sentence-transformers / FlagEmbedding BGE-M3 (Apache-2.0 / MIT, optional download)
+- Typer / Rich (MIT License) — https://typer.tiangolo.com/
+- pywebview (BSD-3-Clause) — https://pywebview.flowrl.com/
+- pystray (LGPL-3.0) — https://github.com/moses-palmer/pystray
+- Pillow (HPND / MIT-CMU) — https://python-pillow.org/
+- PyInstaller (GPL-2.0 with Bootloader Exception) — https://pyinstaller.org/
+- Inno Setup (Inno Setup License) — https://jrsoftware.org/isinfo.php
+
+Frontend, PWA & Mobile (Capacitor):
+- React / ReactDOM (MIT License) — https://react.dev/
+- TypeScript (Apache-2.0) — https://www.typescriptlang.org/
+- Vite (MIT License) — https://vite.dev/
+- Tailwind CSS (MIT License) — https://tailwindcss.com/
+- Lucide React (ISC License) — https://lucide.dev/
+- Framer Motion (MIT License) — https://www.framer.com/motion/
+- Zustand (MIT License) — https://zustand.docs.pmnd.rs/
+- TanStack Query (MIT License) — https://tanstack.com/query
+- D3.js (ISC License) — https://d3js.org/
+- react-markdown / remark-gfm / remark-math / rehype-katex / KaTeX (MIT License)
+- Capacitor Core / Android / iOS (MIT License) — https://capacitorjs.com/
+
+Note: Third-party LLM services (Ollama, Zhipu GLM, DeepSeek, Qwen, OpenAI) are optional
+external providers configured independently by each user under those providers' own terms.

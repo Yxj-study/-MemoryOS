@@ -40,6 +40,8 @@ class AIIdentityManager:
         self,
         *,
         ai_name: str | None = None,
+        ai_nickname: str | None = None,
+        avatar_style: str | None = None,
         persona_description: str | None = None,
         language_style: str | None = None,
         user_address: str | None = None,
@@ -66,6 +68,8 @@ class AIIdentityManager:
         updated = AIIdentityProfile(
             identity_id=new_id("id"),
             ai_name=ai_name or cur.ai_name,
+            ai_nickname=cur.ai_nickname if ai_nickname is None else ai_nickname,
+            avatar_style=avatar_style or cur.avatar_style,
             created_at=cur.created_at,
             updated_at=utc_now(),
             persona_description=persona_description or cur.persona_description,

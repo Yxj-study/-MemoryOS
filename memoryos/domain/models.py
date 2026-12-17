@@ -108,6 +108,8 @@ class AIIdentityProfile(BaseModel):
     model_config = ConfigDict(protected_namespaces=())
     identity_id: str = Field(default_factory=lambda: new_id("id"))
     ai_name: str = "拾忆"
+    ai_nickname: str = ""
+    avatar_style: str = "wutong-teal"  # wutong-teal | wutong-gold | wutong-dawn | wutong-night
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
     persona_description: str = "温和、清醒、长期陪伴的个人记忆伙伴，重视真实记录与时间脉络。"

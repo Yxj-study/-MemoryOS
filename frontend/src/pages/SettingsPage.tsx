@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Palette, Shield, Sparkles, User } from "lucide-react";
+import { Check, Laptop, Palette, QrCode, Shield, Smartphone, Sparkles, Trash2, User } from "lucide-react";
 import { apiFetch, type AppSettings } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
 import { Badge, Button, Card, Input, Select, Switch, Textarea } from "@/components/ui/primitives";
+import { AVATAR_STYLE_OPTIONS, ZhiqiuAvatar, type AvatarStyleKey } from "@/components/BrandArt";
 
 export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () => void }) {
   const { setTheme, setFontSize, showToast } = useAppStore();
@@ -19,6 +20,8 @@ export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () =>
     queryFn: () =>
       apiFetch<{
         ai_name: string;
+        ai_nickname?: string;
+        avatar_style?: string;
         persona_description: string;
         language_style: string;
         user_address: string;
@@ -42,9 +45,58 @@ export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () =>
   const [autoBackup, setAutoBackup] = useState(false);
 
   const [aiName, setAiName] = useState("拾忆");
+  const [aiNickname, setAiNickname] = useState("");
+  const [avatarStyle, setAvatarStyle] = useState<AvatarStyleKey>("wutong-teal");
   const [userAddress, setUserAddress] = useState("你");
   const [personaDesc, setPersonaDesc] = useState("");
   const [langStyle, setLangStyle] = useState("");
+  const [pairCodeData, setPairCodeData] = useState<{
+    code: string;
+    server_url: string;
+    expires_at: string;
+    qr_payload: string;
+  } | null>(null);
+  const [pairBusy, setPairBusy] = useState(false);
+
+  const { data: syncStatus, refetch: refetchSync } = useQuery({
+    queryKey: ["sync-status"],
+    queryFn: () =>
+      apiFetch<{
+        lan_sync_enabled: boolean;
+        lan_ip?: string;
+        suggested_server_url?: string;
+        devices: Array<{
+          device_id: string;
+          device_name: string;
+          platform: string;
+          paired_at: string;
+          last_seen_at: string;
+          revoked: number;
+        }>;
+      }>("/api/v1/sync/status"),
+  });
+
+  const handleInitPair = async () => {
+    setPairBusy(true);
+    try {
+      const res = await apiFetch<{ code: string; server_url: string; expires_at: string; qr_payload: string }>(
+        "/api/v1/sync/pair/init",
+        { method: "POST", body: JSON.stringify({ port: Number(window.location.port) || 8000, ttl_seconds: 300 }) }
+      );
+      setPairCodeData(res);
+      showToast("已生成 5 分钟一次性局域网配对码（不含任何 API Key）", "ok");
+    } catch (e) {
+      showToast((e as Error).message, "error");
+    } finally {
+      setPairBusy(false);
+    }
+  };
+
+  const handleRevokeDevice = async (deviceId: string) => {
+    await apiFetch(`/api/v1/sync/devices/${deviceId}`, { method: "DELETE" });
+    await refetchSync();
+    showToast("已撤销该设备的局域网访问授权", "info");
+  };
   const [humor, setHumor] = useState(0.35);
 
   useEffect(() => {
@@ -63,6 +115,8 @@ export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () =>
   useEffect(() => {
     if (identity) {
       setAiName(identity.ai_name);
+      setAiNickname(identity.ai_nickname || "");
+      setAvatarStyle((identity.avatar_style as AvatarStyleKey) || "wutong-teal");
       setUserAddress(identity.user_address);
       setPersonaDesc(identity.persona_description);
       setLangStyle(identity.language_style);
@@ -96,11 +150,13 @@ export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () =>
       method: "PATCH",
       body: JSON.stringify({
         ai_name: aiName.trim() || "拾忆",
+        ai_nickname: aiNickname.trim(),
+        avatar_style: avatarStyle,
         user_address: userAddress.trim() || "你",
         persona_description: personaDesc.trim(),
         language_style: langStyle.trim(),
         humor_level: humor,
-        change_note: "在系统设置中更新 AI 身份与交互风格",
+        change_note: "在系统设置中更新 AI 身份、头像与交互风格",
       }),
     });
     await qc.invalidateQueries({ queryKey: ["identity"] });
@@ -130,7 +186,7 @@ export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () =>
         <div className="grid sm:grid-cols-3 gap-4">
           <div className="space-y-1.5 sm:col-span-2">
             <label className="text-xs text-ink-muted">我的称呼（用于首页问候）</label>
-            <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="如：杰少" data-testid="settings-displayname" />
+            <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="如：小林" data-testid="settings-displayname" />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs text-ink-muted">头像字标</label>
@@ -210,20 +266,53 @@ export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () =>
           <Badge tone="accent">当前版本 v{identity?.version || 1}</Badge>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs text-ink-muted">AI 名称</label>
-            <Input value={aiName} onChange={(e) => setAiName(e.target.value)} />
+            <Input value={aiName} onChange={(e) => setAiName(e.target.value)} placeholder="如：知秋" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs text-ink-muted">亲切昵称（可选）</label>
+            <Input value={aiNickname} onChange={(e) => setAiNickname(e.target.value)} placeholder="如：小秋" />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs text-ink-muted">对你的称呼习惯</label>
             <Input value={userAddress} onChange={(e) => setUserAddress(e.target.value)} />
           </div>
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className="space-y-2 sm:col-span-3">
+            <label className="text-xs text-ink-muted">专属梧桐叶头像风格</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {AVATAR_STYLE_OPTIONS.map((opt) => {
+                const active = avatarStyle === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setAvatarStyle(opt.id)}
+                    className={`relative p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all ${
+                      active ? "bg-accent-soft/75 border-accent shadow-card" : "bg-canvas border-border hover:bg-surface"
+                    }`}
+                  >
+                    {active && (
+                      <span className="absolute top-2 right-2 w-4 h-4 rounded-full bg-accent text-accent-fg flex items-center justify-center">
+                        <Check className="w-2.5 h-2.5" />
+                      </span>
+                    )}
+                    <ZhiqiuAvatar size={36} styleKey={opt.id} />
+                    <div className="min-w-0 pr-3">
+                      <div className="text-xs font-medium text-ink truncate">{opt.label}</div>
+                      <div className="text-[10px] text-ink-subtle truncate">{opt.desc}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="space-y-1.5 sm:col-span-3">
             <label className="text-xs text-ink-muted">人格定位描述</label>
             <Textarea rows={2} value={personaDesc} onChange={(e) => setPersonaDesc(e.target.value)} />
           </div>
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className="space-y-1.5 sm:col-span-3">
             <label className="text-xs text-ink-muted">语言风格</label>
             <Input value={langStyle} onChange={(e) => setLangStyle(e.target.value)} />
           </div>
@@ -234,14 +323,75 @@ export function SettingsPage({ onReopenOnboarding }: { onReopenOnboarding: () =>
         </Button>
       </Card>
 
+      {/* Multi-Device LAN Pairing & Revocable Authorization */}
+      <Card className="p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Laptop className="w-4 h-4 text-accent" />
+            <span>手机端局域网配对与设备管理</span>
+          </div>
+          <Button variant="secondary" size="sm" onClick={handleInitPair} disabled={pairBusy} data-testid="desktop-init-pair-btn">
+            <QrCode className="w-3.5 h-3.5 text-accent" />
+            {pairBusy ? "生成中..." : "生成一次性配对码"}
+          </Button>
+        </div>
+        <p className="text-xs text-ink-muted leading-relaxed">
+          默认仅本机回环访问；仅在你主动配对时允许同一局域网下的手机端按需双向增量同步。配对码 5 分钟有效且单次作废，绝不包含长期 API Key。
+        </p>
+
+        {pairCodeData && (
+          <div className="p-4 rounded-2xl bg-accent-soft/60 border border-accent/30 space-y-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-ink-muted">一次性配对码（请在手机端「我的 → 电脑端局域网同步」输入）</span>
+              <span className="font-mono text-base font-bold text-accent tracking-wider">{pairCodeData.code}</span>
+            </div>
+            <div className="font-mono text-[11px] text-ink-muted break-all">局域网地址：{pairCodeData.server_url}</div>
+            <div className="text-[11px] text-ink-subtle">有效期至：{pairCodeData.expires_at.slice(0, 19).replace("T", " ")} UTC</div>
+          </div>
+        )}
+
+        {syncStatus?.devices && syncStatus.devices.length > 0 && (
+          <div className="space-y-2 pt-1">
+            <div className="text-xs font-medium text-ink-muted">已授权设备列表</div>
+            {syncStatus.devices.map((d) => (
+              <div
+                key={d.device_id}
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-border text-xs"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Smartphone className="w-4 h-4 text-accent shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-medium text-ink truncate">
+                      {d.device_name} <span className="text-ink-subtle font-normal">({d.platform})</span>
+                    </div>
+                    <div className="text-[11px] text-ink-subtle">
+                      最近活跃：{d.last_seen_at.slice(0, 19).replace("T", " ")} · {d.revoked ? "已撤销" : "有效"}
+                    </div>
+                  </div>
+                </div>
+                {!d.revoked && (
+                  <Button variant="ghost" size="sm" onClick={() => handleRevokeDevice(d.device_id)}>
+                    <Trash2 className="w-3.5 h-3.5 text-danger" />
+                    解除绑定
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
       {/* Runtime & Storage Info */}
       <Card className="p-5 space-y-2 text-xs text-ink-muted">
-        <div className="font-semibold text-ink">系统运行状态与版本信息</div>
-        <div>软件版本：MemoryOS（拾忆）v{settings?.version || "0.2.0"} · 本地回环监听（127.0.0.1）</div>
-        <div className="font-mono">数据目录：{settings?.data_dir || "-"}</div>
+        <div className="font-semibold text-ink">系统运行状态与隐私安全边界</div>
+        <div>软件版本：MemoryOS（拾忆）v{settings?.version || "0.1.0-beta"} · 默认本地优先（127.0.0.1）</div>
+        <div className="font-mono break-all">数据目录：{settings?.data_dir || "-"}</div>
         <div>
-          活跃记忆：{String(stats?.memories_active ?? 0)} 条 · 对话：{String(stats?.conversations ?? 0)} 段 · 时代快照：
-          {String(stats?.snapshots ?? 0)} 个 · 向量索引：{String(stats?.embedding_model ?? "-")} ({String(stats?.embedding_dim ?? "-")} 维)
+          活跃记忆：{String(stats?.memories_active ?? stats?.memories ?? 0)} 条 · 对话：{String(stats?.conversations ?? 0)} 段 · 时代快照：
+          {String(stats?.snapshots ?? 0)} 个
+        </div>
+        <div className="text-[11px] text-ink-subtle pt-1">
+          安全提示：界面访问锁屏与 AES-256-GCM 备份加密属于不同保护层；导出或迁移重要记忆时请使用加密备份口令。
         </div>
       </Card>
     </div>

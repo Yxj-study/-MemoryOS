@@ -9,11 +9,11 @@ export const Button = React.forwardRef<
   }
 >(({ className, variant = "secondary", size = "md", ...props }, ref) => {
   const variants = {
-    primary: "bg-accent text-accent-fg hover:opacity-92 shadow-card",
-    warm: "bg-warm text-white hover:opacity-92 shadow-card",
-    secondary: "bg-card text-ink border border-border hover:bg-surface",
-    ghost: "bg-transparent text-ink-muted hover:text-ink hover:bg-surface",
-    danger: "bg-danger-soft text-danger border border-danger/20 hover:bg-danger hover:text-white",
+    primary: "bg-accent text-accent-fg hover:brightness-105 active:scale-[0.98] shadow-card",
+    warm: "bg-autumn text-white hover:brightness-105 active:scale-[0.98] shadow-card",
+    secondary: "bg-card text-ink border border-border hover:bg-surface hover:border-ink-subtle/35 active:scale-[0.985]",
+    ghost: "bg-transparent text-ink-muted hover:text-ink hover:bg-surface active:scale-[0.985]",
+    danger: "bg-danger-soft text-danger border border-danger/25 hover:bg-danger hover:text-white active:scale-[0.98]",
   };
   const sizes = {
     sm: "h-8 px-3 text-xs rounded-lg gap-1.5",

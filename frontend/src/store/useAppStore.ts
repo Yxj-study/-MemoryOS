@@ -4,6 +4,8 @@ export type NavPage =
   | "home"
   | "chat"
   | "memories"
+  | "time"
+  | "me"
   | "timeline"
   | "pastself"
   | "shared"

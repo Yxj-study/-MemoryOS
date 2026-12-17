@@ -9,9 +9,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,6 +26,7 @@ from memoryos.memory.service import MemoryService
 from memoryos.migration.manager import MigrationManager
 from memoryos.providers.embedding import BGEM3EmbeddingProvider, LocalHashEmbeddingProvider
 from memoryos.providers.llm import OllamaProvider, OpenAICompatibleProvider
+from memoryos.security.hardware import detect_hardware
 from memoryos.security.privacy import PrivacyRoutingError
 from memoryos.security.secrets import SecretStore
 from memoryos.storage.settings_store import (
@@ -34,6 +35,7 @@ from memoryos.storage.settings_store import (
     MemoryAlbum,
     ProviderRuntimeOverride,
 )
+from memoryos.sync import SyncManager, get_lan_ipv4
 
 
 class ChatRequest(BaseModel):
@@ -137,6 +139,8 @@ class CrossTimeReplyRequest(BaseModel):
 
 class IdentityPatchRequest(BaseModel):
     ai_name: str | None = None
+    ai_nickname: str | None = None
+    avatar_style: str | None = None
     persona_description: str | None = None
     language_style: str | None = None
     user_address: str | None = None
@@ -198,6 +202,10 @@ class ExportDownloadRequest(BaseModel):
 class OnboardingCompleteRequest(BaseModel):
     user_name: str = ""
     ai_name: str = "拾忆"
+    ai_nickname: str = ""
+    avatar_style: str = "wutong-teal"
+    speaking_style: str | None = None
+    run_mode: str | None = None
     user_address: str = ""
     default_provider: str | None = None
 
@@ -212,7 +220,35 @@ class SettingsPatchRequest(BaseModel):
     allow_private_to_cloud: bool | None = None
     auto_backup_enabled: bool | None = None
     auto_backup_interval_days: int | None = None
+    run_mode: str | None = None
+    lan_sync_enabled: bool | None = None
+    app_lock_pin_hash: str | None = None
     life_stages: list[LifeStage] | None = None
+
+
+class RunModeUpdateRequest(BaseModel):
+    run_mode: str  # light | balanced | local_only
+
+
+class PairInitRequest(BaseModel):
+    port: int = 8000
+    ttl_seconds: int = 300
+
+
+class PairClaimRequest(BaseModel):
+    code: str
+    device_id: str
+    device_name: str = "移动设备"
+    platform: str = "android"
+
+
+class SyncPullRequest(BaseModel):
+    since: str | None = None
+    limit: int = 500
+
+
+class SyncPushRequest(BaseModel):
+    memories: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class CreateAlbumRequest(BaseModel):
@@ -263,28 +299,63 @@ def _resolve_frontend_dist() -> Path | None:
 def create_app(service: MemoryService | None = None, config: MemoryOSConfig | None = None) -> FastAPI:
     svc = service or MemoryService(config or load_config())
     job_mgr = ImportJobManager(svc)
+    sync_mgr = SyncManager(svc.db)
+    local_auth_token = os.environ.get("MEMORYOS_LOCAL_AUTH_TOKEN", "").strip()
 
     app = FastAPI(
         title="MemoryOS (拾忆) API",
-        version="0.2.0",
-        description="面向数十年的个人长期记忆操作系统 API（Phase 2 完整图形空间版）",
+        version="0.1.0-beta",
+        description="让记忆独立于模型，让经历跨越时间 — Local-First 个人长期记忆操作系统 API",
     )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
             "http://127.0.0.1:5173",
             "http://localhost:5173",
+            "http://127.0.0.1:4173",
+            "http://localhost:4173",
             "http://127.0.0.1:8000",
             "http://localhost:8000",
             "http://127.0.0.1:8080",
             "http://localhost:8080",
+            "capacitor://localhost",
+            "http://localhost",
+            "https://localhost",
         ],
+        allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def local_origin_and_token_guard(request: Request, call_next: Any) -> Any:
+        # Enforce optional local desktop bearer token & prevent arbitrary external websites reading local API
+        path = request.url.path
+        if path.startswith("/api/v1/") and path not in ("/api/v1/health", "/api/v1/sync/pair/claim"):
+            origin = request.headers.get("origin", "")
+            dev_token = request.headers.get("x-memoryos-device-token", "")
+            if origin and not any(
+                origin.startswith(prefix)
+                for prefix in (
+                    "http://127.0.0.1",
+                    "http://localhost",
+                    "https://localhost",
+                    "capacitor://localhost",
+                    "http://192.168.",
+                    "http://10.",
+                )
+            ):
+                return JSONResponse(status_code=403, content={"detail": "拒绝来自非信任来源页面的本地记忆访问"})
+            if local_auth_token and not path.startswith("/api/v1/sync/"):
+                provided = request.headers.get("x-memoryos-token", "")
+                if provided != local_auth_token and not (dev_token and sync_mgr.verify_device_token(dev_token)):
+                    return JSONResponse(status_code=401, content={"detail": "缺少有效的本地客户端认证令牌"})
+        return await call_next(request)
+
     app.state.service = svc
     app.state.job_manager = job_mgr
+    app.state.sync_manager = sync_mgr
 
     frontend_dist = _resolve_frontend_dist()
     if frontend_dist and (frontend_dist / "assets").is_dir():
@@ -329,6 +400,11 @@ def create_app(service: MemoryService | None = None, config: MemoryOSConfig | No
             if req.user_name.strip():
                 st.user_profile.display_name = req.user_name.strip()
                 st.user_profile.avatar_text = req.user_name.strip()[0]
+            if req.run_mode in ("light", "balanced", "local_only"):
+                st.behavior.run_mode = req.run_mode
+                if req.run_mode == "local_only":
+                    st.behavior.allow_private_to_cloud = False
+                    svc.config.llm.allow_private_to_cloud = False
             if req.default_provider and req.default_provider in svc.router.providers:
                 if not svc.router.providers[req.default_provider].is_local:
                     st.default_cloud_provider = req.default_provider
@@ -337,6 +413,9 @@ def create_app(service: MemoryService | None = None, config: MemoryOSConfig | No
         svc.settings_store.update(_mut)
         svc.identity.evolve(
             ai_name=req.ai_name.strip() or None,
+            ai_nickname=req.ai_nickname.strip(),
+            avatar_style=req.avatar_style.strip() or "wutong-teal",
+            language_style=(req.speaking_style.strip() if req.speaking_style else None),
             user_address=(req.user_address.strip() or req.user_name.strip() or None),
             change_note="首次启动引导初始化",
         )
@@ -845,6 +924,8 @@ def create_app(service: MemoryService | None = None, config: MemoryOSConfig | No
     async def patch_identity(req: IdentityPatchRequest) -> dict[str, Any]:
         updated = svc.identity.evolve(
             ai_name=req.ai_name,
+            ai_nickname=req.ai_nickname,
+            avatar_style=req.avatar_style,
             persona_description=req.persona_description,
             language_style=req.language_style,
             user_address=req.user_address,
@@ -990,6 +1071,29 @@ def create_app(service: MemoryService | None = None, config: MemoryOSConfig | No
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     # ==================== Models, Keyring & Embedding ====================
+    @app.get("/api/v1/models/ollama-status")
+    async def ollama_status() -> dict[str, Any]:
+        local_name = svc.config.llm.local_provider
+        prov = svc.router.providers.get(local_name)
+        cfg = svc.config.llm.providers.get(local_name)
+        base_url = cfg.base_url if cfg else "http://127.0.0.1:11434"
+        if prov is None:
+            return {"running": False, "base_url": base_url, "models": [], "chat_models": [], "embed_models": []}
+        try:
+            running = await prov.is_available()
+            models = await prov.list_remote_models() if running else []
+            embed_models = [m for m in models if "embed" in m.lower() or "bge" in m.lower()]
+            chat_models = [m for m in models if m not in embed_models]
+            return {
+                "running": running,
+                "base_url": base_url,
+                "models": models,
+                "chat_models": chat_models,
+                "embed_models": embed_models,
+            }
+        except Exception as exc:
+            return {"running": False, "base_url": base_url, "models": [], "chat_models": [], "embed_models": [], "error": str(exc)}
+
     @app.get("/api/v1/models")
     async def get_models() -> dict[str, Any]:
         providers_detail: dict[str, Any] = {}
@@ -1281,9 +1385,127 @@ def create_app(service: MemoryService | None = None, config: MemoryOSConfig | No
                 st.behavior.auto_backup_enabled = req.auto_backup_enabled
             if req.auto_backup_interval_days is not None:
                 st.behavior.auto_backup_interval_days = max(1, req.auto_backup_interval_days)
+            if req.run_mode in ("light", "balanced", "local_only"):
+                st.behavior.run_mode = req.run_mode
+                if req.run_mode == "local_only":
+                    st.behavior.allow_private_to_cloud = False
+                    svc.config.llm.allow_private_to_cloud = False
+            if req.lan_sync_enabled is not None:
+                st.behavior.lan_sync_enabled = req.lan_sync_enabled
+            if req.app_lock_pin_hash is not None:
+                st.behavior.app_lock_pin_hash = req.app_lock_pin_hash
 
         updated = svc.settings_store.update(_mut)
         return updated.model_dump(mode="json")
+
+    # ==================== Hardware Profile, Run Modes & Usage Stats ====================
+    @app.get("/api/v1/system/hardware")
+    async def get_hardware_profile() -> dict[str, Any]:
+        local_cfg = svc.config.llm.providers.get(svc.config.llm.local_provider)
+        ollama_url = local_cfg.base_url if local_cfg else "http://127.0.0.1:11434"
+        profile = detect_hardware(svc.config.data_dir, ollama_url=ollama_url)
+        st = svc.settings_store.load()
+        return {
+            **profile.to_dict(),
+            "current_run_mode": st.behavior.run_mode,
+        }
+
+    @app.put("/api/v1/system/run-mode")
+    async def update_run_mode(req: RunModeUpdateRequest) -> dict[str, Any]:
+        if req.run_mode not in ("light", "balanced", "local_only"):
+            raise HTTPException(status_code=400, detail="无效运行模式，仅支持 light / balanced / local_only")
+
+        def _mut(st: Any) -> None:
+            st.behavior.run_mode = req.run_mode
+            if req.run_mode == "local_only":
+                st.behavior.allow_private_to_cloud = False
+                svc.config.llm.allow_private_to_cloud = False
+
+        updated = svc.settings_store.update(_mut)
+        return {"ok": True, "run_mode": updated.behavior.run_mode}
+
+    @app.get("/api/v1/system/usage")
+    async def get_usage_stats() -> dict[str, Any]:
+        with svc.db.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT provider, model, is_local, COUNT(*) AS calls,
+                       SUM(estimated_prompt_tokens) AS prompt_tokens,
+                       SUM(estimated_completion_tokens) AS completion_tokens
+                FROM api_usage_logs
+                GROUP BY provider, model, is_local
+                ORDER BY calls DESC
+                """
+            ).fetchall()
+        items = [dict(r) for r in rows]
+        return {
+            "items": items,
+            "estimation_basis": "基于字符数粗略估算（中文约 1.5 字/Token，英文约 4 字符/Token）；具体计费以各模型供应商官方账单为准。",
+        }
+
+    # ==================== LAN Pairing & Local-First Bidirectional Sync ====================
+    @app.get("/api/v1/sync/status")
+    async def get_sync_status(request: Request) -> dict[str, Any]:
+        st = svc.settings_store.load()
+        port = request.url.port or 8000
+        lan_ip = get_lan_ipv4()
+        return {
+            "lan_sync_enabled": st.behavior.lan_sync_enabled,
+            "lan_ip": lan_ip,
+            "suggested_server_url": f"http://{lan_ip}:{port}",
+            "devices": sync_mgr.list_devices(),
+            "note": "默认仅本机 127.0.0.1 可访问；仅当你主动开启局域网配对服务时才允许已授权设备同步，配对二维码不包含长期 API Key。",
+        }
+
+    @app.post("/api/v1/sync/pair/init")
+    async def init_pairing(req: PairInitRequest, request: Request) -> dict[str, Any]:
+        port = req.port or request.url.port or 8000
+        lan_ip = get_lan_ipv4()
+        server_url = f"http://{lan_ip}:{port}"
+        return sync_mgr.create_pairing_code(server_url=server_url, ttl_seconds=max(60, min(600, req.ttl_seconds)))
+
+    @app.post("/api/v1/sync/pair/claim")
+    async def claim_pairing(req: PairClaimRequest) -> dict[str, Any]:
+        try:
+            return sync_mgr.claim_pairing_code(
+                code=req.code,
+                device_id=req.device_id,
+                device_name=req.device_name,
+                platform=req.platform,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v1/sync/devices")
+    async def list_paired_devices() -> list[dict[str, Any]]:
+        return sync_mgr.list_devices()
+
+    @app.delete("/api/v1/sync/devices/{device_id}")
+    async def revoke_paired_device(device_id: str) -> dict[str, Any]:
+        ok = sync_mgr.revoke_device(device_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail="设备不存在")
+        return {"ok": True, "device_id": device_id, "revoked": True}
+
+    @app.post("/api/v1/sync/pull")
+    async def sync_pull(
+        req: SyncPullRequest,
+        x_memoryos_device_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        dev = sync_mgr.verify_device_token(x_memoryos_device_token)
+        if dev is None:
+            raise HTTPException(status_code=401, detail="设备未授权或已被解除绑定，请重新配对")
+        return sync_mgr.pull_delta(since=req.since, limit=min(2000, max(1, req.limit)))
+
+    @app.post("/api/v1/sync/push")
+    async def sync_push(
+        req: SyncPushRequest,
+        x_memoryos_device_token: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        dev = sync_mgr.verify_device_token(x_memoryos_device_token)
+        if dev is None:
+            raise HTTPException(status_code=401, detail="设备未授权或已被解除绑定，请重新配对")
+        return sync_mgr.push_delta(svc, device_id=dev["device_id"], incoming_memories=req.memories)
 
     # ==================== SPA Frontend Hosting ====================
     @app.get("/", response_class=HTMLResponse)

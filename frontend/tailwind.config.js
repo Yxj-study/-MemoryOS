@@ -41,6 +41,10 @@ export default {
           DEFAULT: "var(--warm)",
           soft: "var(--warm-soft)",
         },
+        autumn: {
+          DEFAULT: "var(--autumn)",
+          soft: "var(--autumn-soft)",
+        },
         danger: {
           DEFAULT: "var(--danger)",
           soft: "var(--danger-soft)",

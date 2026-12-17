@@ -133,7 +133,7 @@ class MemoryExtractor:
         if any(q in s for q in cls.QUOTED_CUES) or ("“" in s and "说" in s):
             return "quoted"
         if cls.THIRD_PARTY_PREFIX_RE.search(s):
-            # e.g. "我的朋友张三在深圳做产品" -> third-party info (unless it only defines relation "我的导师叫曾老师")
+            # e.g. "我的朋友张三在深圳做产品" -> third-party info (unless it only defines relation "我的导师叫林老师")
             if not re.match(r"^我的(?:导师|老师|朋友|同事|同学|父亲|母亲|爸爸|妈妈|室友|搭档|伴侣)(?:叫|是)[\u4e00-\u9fffA-Za-z]{2,8}[。!！]?$", s):
                 return "other"
         return "self"

@@ -26,6 +26,7 @@ import { apiFetch, type AppSettings, type MemoryItem } from "@/lib/api";
 import { cn, formatDate, MEMORY_TYPE_LABELS, PRIVACY_LABELS } from "@/lib/utils";
 import { useAppStore, type NavPage } from "@/store/useAppStore";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
+import { ShiyiLogo } from "@/components/BrandArt";
 
 const PRIMARY_NAV: Array<{ id: NavPage; label: string; icon: React.ComponentType<{ className?: string }>; shortcut: string }> = [
   { id: "home", label: "首页", icon: Home, shortcut: "1" },
@@ -76,9 +77,7 @@ export function Sidebar({ settings }: { settings?: AppSettings }) {
             onClick={() => setActivePage("home")}
             className="flex items-center gap-2.5 text-left min-w-0"
           >
-            <div className="w-8 h-8 rounded-xl bg-accent text-accent-fg flex items-center justify-center font-serif font-semibold text-sm shrink-0 shadow-card">
-              拾
-            </div>
+            <ShiyiLogo size={32} className="shadow-card rounded-[10px]" />
             {!sidebarCollapsed && (
               <div className="truncate">
                 <div className="text-sm font-semibold text-ink tracking-wide leading-tight">拾忆</div>
@@ -232,12 +231,16 @@ export function RightDetailDrawer() {
       : [];
 
   return (
-    <aside className="w-[360px] h-screen bg-surface border-l border-border flex flex-col shrink-0">
+    <aside className="fixed md:static inset-y-0 right-0 z-40 w-[90vw] max-w-[360px] h-screen bg-surface border-l border-border flex flex-col shrink-0 shadow-soft md:shadow-none">
       <div className="h-13 px-4 py-3.5 border-b border-border flex items-center justify-between">
         <span className="text-sm font-semibold text-ink">
           {rightDrawer.kind === "memory" ? "记忆溯源与版本详情" : "星图节点详情"}
         </span>
-        <button onClick={closeDrawer} className="p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card">
+        <button
+          onClick={closeDrawer}
+          data-testid="close-detail-drawer"
+          className="p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card"
+        >
           <X className="w-4 h-4" />
         </button>
       </div>

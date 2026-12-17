@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { apiFetch, type AppSettings } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
 import { CommandPalette, RightDetailDrawer, Sidebar, ToastBar } from "@/components/Layout";
+import { MobileBottomNav, MobileTopBar, useIsMobile } from "@/components/MobileShell";
 import { OnboardingModal } from "@/components/OnboardingModal";
 import { HomePage } from "@/pages/HomePage";
 import { ChatPage } from "@/pages/ChatPage";
@@ -16,9 +17,12 @@ import { FavoritesPage } from "@/pages/FavoritesPage";
 import { DataPage } from "@/pages/DataPage";
 import { ModelsPage } from "@/pages/ModelsPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { MobileTimeHubPage } from "@/pages/MobileTimeHubPage";
+import { MobileMePage } from "@/pages/MobileMePage";
 
 export default function App() {
   const { activePage, setTheme, setFontSize } = useAppStore();
+  const isMobile = useIsMobile();
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [forceOnboarding, setForceOnboarding] = useState(false);
 
@@ -33,7 +37,8 @@ export default function App() {
     setFontSize(settings.appearance.font_size);
   }, [settings, setTheme, setFontSize]);
 
-  const showOnboarding = forceOnboarding || (settings !== undefined && !settings.onboarding_completed && !onboardingDismissed);
+  const showOnboarding =
+    forceOnboarding || (settings !== undefined && !settings.onboarding_completed && !onboardingDismissed);
 
   const renderPage = () => {
     switch (activePage) {
@@ -43,6 +48,10 @@ export default function App() {
         return <ChatPage />;
       case "memories":
         return <MemoriesPage />;
+      case "time":
+        return <MobileTimeHubPage />;
+      case "me":
+        return <MobileMePage />;
       case "timeline":
         return <TimelinePage />;
       case "pastself":
@@ -65,10 +74,10 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex bg-canvas text-ink overflow-hidden">
-      <Sidebar settings={settings} />
+    <div className="h-screen w-screen flex flex-col md:flex-row bg-canvas text-ink overflow-hidden">
+      {isMobile ? <MobileTopBar /> : <Sidebar settings={settings} />}
 
-      <main className="flex-1 min-w-0 h-screen overflow-y-auto">
+      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto">
         <AnimatePresence mode="wait">
           <motion.div
             key={activePage}
@@ -83,6 +92,7 @@ export default function App() {
         </AnimatePresence>
       </main>
 
+      {isMobile && <MobileBottomNav />}
       <RightDetailDrawer />
       <CommandPalette />
       <ToastBar />

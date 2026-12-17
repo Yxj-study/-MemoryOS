@@ -683,6 +683,8 @@ class MemoryService:
         return {
             "user_display_name": settings.user_profile.display_name,
             "ai_name": ident.ai_name,
+            "ai_nickname": ident.ai_nickname,
+            "avatar_style": ident.avatar_style,
             "onboarding_completed": settings.onboarding_completed,
             "has_any_data": bool(convs or active_mems),
             "recent_conversations": [c.model_dump(mode="json") for c in convs],

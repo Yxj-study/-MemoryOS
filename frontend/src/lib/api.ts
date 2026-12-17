@@ -1,3 +1,53 @@
+import { handleLocalApiRequest, handleLocalStreamChat } from "@/engine/localRouter";
+import { getEnginePreference, isNativeCapacitor, type EngineBackendMode } from "@/engine/platform";
+
+let _resolvedMode: EngineBackendMode | null = null;
+let _probePromise: Promise<EngineBackendMode> | null = null;
+
+export function getResolvedEngineMode(): EngineBackendMode {
+  return _resolvedMode || (isNativeCapacitor() ? "standalone-local" : "desktop-http");
+}
+
+export function resetEngineModeDetection(): void {
+  _resolvedMode = null;
+  _probePromise = null;
+}
+
+export async function resolveEngineMode(): Promise<EngineBackendMode> {
+  if (_resolvedMode) return _resolvedMode;
+  const pref = getEnginePreference();
+  if (pref === "standalone-local" || isNativeCapacitor()) {
+    _resolvedMode = "standalone-local";
+    return _resolvedMode;
+  }
+  if (pref === "desktop-http") {
+    _resolvedMode = "desktop-http";
+    return _resolvedMode;
+  }
+  if (!_probePromise) {
+    _probePromise = (async () => {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1200);
+        const resp = await fetch("/api/v1/health", { signal: controller.signal });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const ct = resp.headers.get("content-type") || "";
+          if (ct.includes("application/json")) {
+            _resolvedMode = "desktop-http";
+            return _resolvedMode;
+          }
+        }
+      } catch {
+        // No FastAPI backend reachable -> operate 100% standalone locally
+      }
+      _resolvedMode = "standalone-local";
+      return _resolvedMode;
+    })();
+  }
+  return _probePromise;
+}
+
 export interface MemoryItem {
   memory_id: string;
   memory_type: string;
@@ -125,6 +175,9 @@ export interface AppSettings {
     allow_private_to_cloud: boolean;
     auto_backup_enabled: boolean;
     auto_backup_interval_days: number;
+    run_mode?: "light" | "balanced" | "local_only";
+    lan_sync_enabled?: boolean;
+    app_lock_pin_hash?: string;
   };
   favorite_memory_ids: string[];
   favorite_conversation_ids: string[];
@@ -152,12 +205,25 @@ export interface AppSettings {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const mode = await resolveEngineMode();
+  if (mode === "standalone-local") {
+    return handleLocalApiRequest<T>(path, init);
+  }
   const isFormData = init?.body instanceof FormData;
   const headers: Record<string, string> = isFormData ? {} : { "Content-Type": "application/json" };
-  const resp = await fetch(path, {
-    ...init,
-    headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
-  });
+  const localToken = (window as unknown as { __MEMORYOS_LOCAL_TOKEN__?: string }).__MEMORYOS_LOCAL_TOKEN__;
+  if (localToken) headers["X-MemoryOS-Token"] = localToken;
+  let resp: Response;
+  try {
+    resp = await fetch(path, {
+      ...init,
+      headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
+    });
+  } catch {
+    // Graceful failover to standalone local engine when desktop server goes offline
+    _resolvedMode = "standalone-local";
+    return handleLocalApiRequest<T>(path, init);
+  }
   if (!resp.ok) {
     let detail = `请求失败 (${resp.status})`;
     try {
@@ -202,12 +268,25 @@ export async function streamChat(
   onEvent: (evt: StreamEvent) => void,
   signal?: AbortSignal
 ): Promise<void> {
-  const resp = await fetch("/api/v1/chat/stream", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-    signal,
-  });
+  const mode = await resolveEngineMode();
+  if (mode === "standalone-local") {
+    return handleLocalStreamChat(payload, onEvent, signal);
+  }
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const localToken = (window as unknown as { __MEMORYOS_LOCAL_TOKEN__?: string }).__MEMORYOS_LOCAL_TOKEN__;
+  if (localToken) headers["X-MemoryOS-Token"] = localToken;
+  let resp: Response;
+  try {
+    resp = await fetch("/api/v1/chat/stream", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } catch {
+    _resolvedMode = "standalone-local";
+    return handleLocalStreamChat(payload, onEvent, signal);
+  }
   if (!resp.ok) {
     let detail = `请求失败 (${resp.status})`;
     try {

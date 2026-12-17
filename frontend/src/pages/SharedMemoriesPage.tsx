@@ -5,11 +5,14 @@ import { apiFetch, type ConversationItem } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { Badge, Button, Card, EmptyState, Input, Textarea } from "@/components/ui/primitives";
+import { ZhiqiuAvatar } from "@/components/BrandArt";
 
 interface SharedResp {
   first_conversation: ConversationItem | null;
   identity: {
     ai_name: string;
+    ai_nickname?: string;
+    avatar_style?: string;
     created_at: string;
     persona_description: string;
     language_style: string;
@@ -100,13 +103,14 @@ export function SharedMemoriesPage() {
       {ident && (
         <Card className="p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-accent text-accent-fg flex items-center justify-center font-serif text-lg font-semibold">
-                {ident.ai_name.slice(0, 1)}
-              </div>
+            <div className="flex items-center gap-3.5">
+              <ZhiqiuAvatar size={52} styleKey={ident.avatar_style || "wutong-teal"} breathing />
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold text-ink">{ident.ai_name}</h2>
+                  <h2 className="text-base font-semibold text-ink">
+                    {ident.ai_name}
+                    {ident.ai_nickname ? <span className="text-xs text-ink-muted font-normal ml-1.5">({ident.ai_nickname})</span> : null}
+                  </h2>
                   <Badge tone="accent">独立身份档案 v{ident.version}</Badge>
                 </div>
                 <p className="text-xs text-ink-subtle mt-0.5">
