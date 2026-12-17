@@ -209,8 +209,15 @@ export function extractLocalMemoryCandidates(
     return [];
   }
 
-  // Filter pure retrieval questions
-  if (/[？?]$/.test(cleaned) && /(我叫什么|什么时候|为什么|哪里|哪些|记得吗|有没有)/.test(cleaned)) {
+  // Filter pure retrieval / conversational questions (even without trailing "?")
+  const looksLikeQuestion =
+    /[？?]$/.test(cleaned) ||
+    /(什么模型|用的什么|你是谁|你能做什么|叫什么名字|什么时候|为什么|哪里|哪些|记得吗|有没有|怎么用|可以吗|行不行)/.test(cleaned) ||
+    /(吗|呢|么)[。!！]?$/.test(cleaned);
+  const hasPersonalDeclaration = /(我叫|我是|我在|我希望|我计划|我打算|我喜欢|我决定|我今天|我昨天|我的目标|我的导师|我的朋友|我觉得|我担心)/.test(
+    cleaned
+  );
+  if (looksLikeQuestion && !hasPersonalDeclaration) {
     return [];
   }
 

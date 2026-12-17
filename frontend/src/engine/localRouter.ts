@@ -435,6 +435,10 @@ export async function handleLocalApiRequest<T>(rawPath: string, init?: RequestIn
       await localDb.upsertMemory(existing, "pending");
       return existing as T;
     }
+    if (sub === "reject" && method === "POST") {
+      await localDb.markMemoryDeleted(memId);
+      return { ok: true, rejected_id: memId } as T;
+    }
   }
 
   // -------------------- Conversations --------------------
@@ -956,9 +960,10 @@ export async function handleLocalStreamChat(
     if (autoExtract && settings.behavior.auto_extract_memory) {
       const cands = extractLocalMemoryCandidates(message, privacyLevel, userMsgId || undefined);
       for (const c of cands) {
-        if (!payload.require_extract_confirm) {
-          await localDb.upsertMemory(c, "pending");
+        if (payload.require_extract_confirm) {
+          c.status = "pending_review";
         }
+        await localDb.upsertMemory(c, "pending");
         extracted.push(c);
       }
     }

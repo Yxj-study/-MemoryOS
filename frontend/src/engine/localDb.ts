@@ -348,12 +348,17 @@ class LocalMemoryDatabase {
   }
 
   // -------------------- Memories (with Local-First Sync Envelope) --------------------
-  async listMemories(opts?: { includeSuperseded?: boolean; includeDeleted?: boolean }): Promise<SyncEnvelopeMemory[]> {
+  async listMemories(opts?: {
+    includeSuperseded?: boolean;
+    includeDeleted?: boolean;
+    includePendingReview?: boolean;
+  }): Promise<SyncEnvelopeMemory[]> {
     const all = await this.getAll<SyncEnvelopeMemory>("memories");
     return all
       .filter((m) => {
         if (!opts?.includeDeleted && (m.deleted || m.status === "deleted")) return false;
         if (!opts?.includeSuperseded && m.status === "superseded") return false;
+        if (!opts?.includePendingReview && m.status === "pending_review") return false;
         return true;
       })
       .sort((a, b) => (b.event_time || b.created_at).localeCompare(a.event_time || a.created_at));

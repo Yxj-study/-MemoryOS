@@ -7,6 +7,7 @@
  *   3. In `local_only` mode, cloud calls are strictly blocked (zero silent cloud fallback).
  */
 
+import { CapacitorHttp } from "@capacitor/core";
 import {
   getLocalProviderApiKey,
   localDb,
@@ -14,6 +15,7 @@ import {
   type LocalProviderConfig,
 } from "@/engine/localDb";
 import type { LocalSearchHit } from "@/engine/localRetrieval";
+import { isNativeCapacitor } from "@/engine/platform";
 
 export interface ClientPrivacyDecision {
   allowed: boolean;
@@ -131,6 +133,38 @@ export async function streamDirectOpenAICompatible(opts: {
   const endpoint = opts.provider.kind === "ollama" ? `${base}/api/chat` : `${base}/chat/completions`;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+
+  // On native Android/iOS Capacitor, use native CapacitorHttp to avoid WebView CORS blocks on GLM/Qwen/DeepSeek
+  if (isNativeCapacitor()) {
+    const nativeBody =
+      opts.provider.kind === "ollama"
+        ? { model: opts.provider.model, messages: opts.messages, stream: false }
+        : {
+            model: opts.provider.model,
+            messages: opts.messages,
+            temperature: opts.provider.temperature ?? 0.4,
+            max_tokens: opts.provider.max_tokens ?? 2048,
+            stream: false,
+          };
+    const res = await CapacitorHttp.post({
+      url: endpoint,
+      headers,
+      data: nativeBody,
+      connectTimeout: Math.round((opts.provider.timeout_sec ?? 60) * 1000),
+      readTimeout: Math.round((opts.provider.timeout_sec ?? 60) * 1000),
+    });
+    if (res.status < 200 || res.status >= 300) {
+      const detail = typeof res.data === "string" ? res.data : JSON.stringify(res.data || {});
+      throw new Error(`模型接口返回错误 (${res.status})：${detail.slice(0, 200)}`);
+    }
+    const data = (typeof res.data === "string" ? JSON.parse(res.data) : res.data) as {
+      message?: { content?: string };
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const full = data?.message?.content || data?.choices?.[0]?.message?.content || "";
+    if (full) opts.onDelta(full);
+    return full;
+  }
 
   const body =
     opts.provider.kind === "ollama"

@@ -8,6 +8,7 @@ import {
   Cpu,
   Edit3,
   EyeOff,
+  PanelLeft,
   Paperclip,
   Plus,
   RefreshCw,
@@ -58,6 +59,8 @@ export function ChatPage() {
   const [messages, setMessages] = useState<LocalChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [privacy, setPrivacy] = useState<"public" | "private" | "highly_sensitive">("private");
+  const [explicitCloudConsent, setExplicitCloudConsent] = useState(false);
+  const [showMobileHistory, setShowMobileHistory] = useState(false);
   const [ephemeral, setEphemeral] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<string>("");
   const [streaming, setStreaming] = useState(false);
@@ -168,6 +171,7 @@ export function ChatPage() {
           require_extract_confirm: true,
           ephemeral,
           requested_provider: selectedProvider || null,
+          explicit_cloud_consent: explicitCloudConsent,
         },
         (evt) => {
           if (evt.type === "meta") {
@@ -342,9 +346,23 @@ export function ChatPage() {
   const providerList = models ? Object.values(models.registered_providers) : [];
 
   return (
-    <div className="h-screen flex">
-      {/* History Conversations List */}
-      <div className="w-64 border-r border-border bg-surface/50 flex flex-col shrink-0">
+    <div className="h-full min-h-0 flex relative">
+      {/* Mobile History Drawer Backdrop */}
+      {showMobileHistory && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          onClick={() => setShowMobileHistory(false)}
+        />
+      )}
+
+      {/* History Conversations List (Static sidebar on Desktop, Slide-over Drawer on Mobile) */}
+      <div
+        className={cn(
+          "border-r border-border bg-surface flex-col shrink-0 transition-transform",
+          "fixed md:static inset-y-0 left-0 z-50 w-72 md:w-64 shadow-soft md:shadow-none md:bg-surface/50",
+          showMobileHistory ? "flex" : "hidden md:flex"
+        )}
+      >
         <div className="p-3 border-b border-border flex items-center gap-2">
           <Button
             variant="primary"
@@ -354,6 +372,7 @@ export function ChatPage() {
               setActiveConversationId(null);
               setMessages([]);
               setEphemeral(false);
+              setShowMobileHistory(false);
             }}
             data-testid="new-chat-btn"
           >
@@ -370,10 +389,18 @@ export function ChatPage() {
                 setActiveConversationId(null);
                 setMessages([]);
               }
+              setShowMobileHistory(false);
             }}
           >
             <EyeOff className="w-3.5 h-3.5" />
           </Button>
+          <button
+            onClick={() => setShowMobileHistory(false)}
+            className="md:hidden p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-card"
+            aria-label="关闭会话列表"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
@@ -411,6 +438,7 @@ export function ChatPage() {
                       onClick={() => {
                         setEphemeral(false);
                         setActiveConversationId(c.conversation_id);
+                        setShowMobileHistory(false);
                       }}
                       className="flex-1 text-left min-w-0"
                     >
@@ -452,14 +480,23 @@ export function ChatPage() {
       </div>
 
       {/* Main Chat Canvas */}
-      <div className="flex-1 flex flex-col min-w-0 bg-canvas">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-canvas">
         {/* Top Context & Privacy Status Bar */}
-        <div className="h-14 px-5 border-b border-border flex items-center justify-between gap-3 bg-card/60">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="min-h-12 px-3 sm:px-5 py-2 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card/70">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+            <button
+              onClick={() => setShowMobileHistory(true)}
+              className="md:hidden inline-flex items-center gap-1 px-2.5 h-8 rounded-xl bg-surface border border-border text-xs text-ink shrink-0"
+              aria-label="打开历史会话"
+            >
+              <PanelLeft className="w-3.5 h-3.5 text-accent" />
+              会话
+            </button>
+
             <Select
               value={selectedProvider}
               onChange={(e) => setSelectedProvider(e.target.value)}
-              className="h-8 text-xs max-w-[200px]"
+              className="h-8 text-xs max-w-[155px] sm:max-w-[210px]"
               aria-label="选择对话模型"
             >
               <option value="">自动路由（隐私优先）</option>
@@ -473,16 +510,33 @@ export function ChatPage() {
             <Select
               value={privacy}
               onChange={(e) => setPrivacy(e.target.value as typeof privacy)}
-              className="h-8 text-xs"
+              className="h-8 text-xs max-w-[135px] sm:max-w-none"
               data-testid="chat-privacy-select"
             >
-              <option value="private">私人（默认仅本地）</option>
+              <option value="private">私人（默认本地）</option>
               <option value="public">公开（可用云端）</option>
-              <option value="highly_sensitive">高度敏感（严禁出网）</option>
+              <option value="highly_sensitive">高度敏感（禁出网）</option>
             </Select>
+
+            {privacy === "private" && (
+              <button
+                type="button"
+                onClick={() => setExplicitCloudConsent((v) => !v)}
+                className={cn(
+                  "h-8 px-2.5 rounded-xl border text-[11px] font-medium inline-flex items-center gap-1 transition-colors shrink-0",
+                  explicitCloudConsent
+                    ? "bg-accent-soft border-accent text-accent"
+                    : "bg-surface border-border text-ink-muted hover:text-ink"
+                )}
+                title="开启后允许将本会话私人内容发往你配置的云端模型（如智谱 GLM）"
+              >
+                <Cloud className="w-3 h-3" />
+                {explicitCloudConsent ? "已授权云端" : "允许云端"}
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
             {ephemeral && (
               <Badge tone="warm">
                 <EyeOff className="w-3 h-3" />
@@ -497,7 +551,7 @@ export function ChatPage() {
         </div>
 
         {/* Messages Stream */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto px-3.5 sm:px-6 py-4 sm:py-6">
           <div className="max-w-3xl mx-auto space-y-6">
             {messages.length === 0 && (
               <div className="text-center py-16 space-y-3.5">

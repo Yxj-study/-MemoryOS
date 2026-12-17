@@ -85,7 +85,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -3 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="min-h-full"
+            className={activePage === "chat" ? "h-full" : "min-h-full"}
           >
             {renderPage()}
           </motion.div>
