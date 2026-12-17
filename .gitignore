@@ -1,0 +1,29 @@
+# Secrets & local configs
+.env
+.env.*
+!.env.example
+config/memoryos.yaml
+config/persona.yaml
+
+# Personal data & backups (NEVER commit personal memories to public git)
+data/
+backups/
+exports/
+*.memos
+*.db
+*.db-wal
+*.db-shm
+*.index
+
+# Python & IDE
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+.venv/
+venv/
+dist/
+build/
+.vscode/
+.idea/

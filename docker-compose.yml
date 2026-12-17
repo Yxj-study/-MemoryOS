@@ -1,0 +1,16 @@
+services:
+  memoryos-api:
+    build: .
+    container_name: memoryos-api
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - MEMORYOS_DATA_DIR=/data
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    volumes:
+      - ./data:/data
+      - ./config:/app/config:ro
+      - ./backups:/backups
+    restart: unless-stopped

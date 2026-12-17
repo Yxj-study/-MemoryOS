@@ -1,0 +1,68 @@
+# MemoryOS（拾忆）主配置模板（不含任何密钥；密钥从 .env 环境变量读取）
+
+data_dir: "./data"
+schema_version: 1
+
+llm:
+  default_cloud_provider: "zhipu"   # zhipu | deepseek | qwen | openai
+  allow_private_to_cloud: false     # 默认关闭：私密记忆仅走本地模型
+  strict_no_cloud_fallback: true    # 不可关闭铁律：本地不可用时绝不自动降级到云端
+  providers:
+    zhipu:
+      kind: "openai_compatible"
+      base_url: "https://open.bigmodel.cn/api/paas/v4"
+      model: "glm-4-flash"
+      api_key_env: "ZHIPU_API_KEY"
+      max_context_tokens: 128000
+      temperature: 0.4
+    deepseek:
+      kind: "openai_compatible"
+      base_url: "https://api.deepseek.com/v1"
+      model: "deepseek-chat"
+      api_key_env: "DEEPSEEK_API_KEY"
+      max_context_tokens: 64000
+      temperature: 0.4
+    qwen:
+      kind: "openai_compatible"
+      base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+      model: "qwen-plus"
+      api_key_env: "DASHSCOPE_API_KEY"
+      max_context_tokens: 128000
+      temperature: 0.4
+    ollama_local:
+      kind: "ollama"
+      base_url: "http://127.0.0.1:11434"
+      model: "qwen2.5:7b"
+      max_context_tokens: 32768
+      temperature: 0.4
+
+embedding:
+  backend: "bge-m3"                 # bge-m3 | local-hash (测试/极轻量离线)
+  model_name: "BAAI/bge-m3"
+  device: "auto"                    # auto | cpu | cuda
+  lazy_load: true
+  unload_after_idle_sec: 300
+
+reranker:
+  enabled: false                    # 8GB 显存默认按需开启
+  model_name: "BAAI/bge-reranker-v2-m3"
+  device: "auto"
+  top_k_candidates: 20
+
+retrieval:
+  top_k: 8
+  rrf_k: 60
+  forgetting_half_life_days: 180.0
+  weights:
+    relevance: 0.50
+    importance: 0.20
+    recency_decay: 0.12
+    recall_boost: 0.08
+    pin_bonus: 0.10
+
+digital_legacy:
+  enabled: false
+  authorized_heirs: []
+  accessible_privacy_levels: ["public"]
+  auto_purge_highly_sensitive: true
+  notes: "默认仅授权继承人访问公开记忆，高度敏感记忆按删除规则销毁。"
