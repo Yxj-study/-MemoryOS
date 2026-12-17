@@ -2,8 +2,6 @@ name: Deploy HTTPS PWA to GitHub Pages (MemoryOS 拾忆)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
 
 permissions:
   contents: read
