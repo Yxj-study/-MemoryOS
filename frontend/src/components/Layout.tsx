@@ -517,7 +517,7 @@ export function ToastBar() {
 
   if (!toast) return null;
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div className="fixed bottom-20 md:bottom-5 right-4 md:right-5 z-50">
       <Card
         className={cn(
           "px-4 py-2.5 text-xs font-medium shadow-soft flex items-center gap-2.5",

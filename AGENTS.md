@@ -69,11 +69,13 @@
 - [x] **后端局域网一次性配对与冲突保留同步（Schema v003）**：新增 `memoryos/sync/manager.py` 与 `/api/v1/sync/*`、来源拦截中间件；支持 5 分钟单次配对码（不含 API Key）、设备撤销与多设备并发编辑双版本保留。
 - [x] **实测验证**：全量 **24 / 24 项测试全部通过**（含 Playwright 390×844 纯静态无服务器离线 IndexedDB 运行 → 局域网配对双向同步 → 关闭桌面端后手机继续离线浏览全流程实测），实测截图归档于 `docs/screenshots/mobile_01..05.png` 及 `01..11.png`。
 
-### 明天接力待办（Phase 3 剩余收尾与第二批）
-1. 核对并查看最新 `docs/screenshots/mobile_01..05.png` 与桌面截图视觉细节。
-2. 执行白名单打包脚本生成干净公开测试版发布包：`dist/MemoryOS-Setup-0.1.0.exe`、`dist/MemoryOS-Portable-0.1.0.zip`、`SHA256SUMS.txt` 并执行发布目录二次隐私扫描与无 Python/Node 冒烟验证。
-3. 补充 `README_CN.md`、更新 `CHANGELOG.md`（`v0.1.0-beta`）并输出完整《第三阶段第一批交付与验收报告》（如实标注 Android APK 缺 JDK 17/Android SDK、iOS IPA 缺 macOS/Xcode 待验证）。
-4. 后续第二/三批：多端私服部署（Docker + PostgreSQL）、应用内可选锁屏密码界面、更多历史导入器（Gemini/Claude/DeepSeek）。
+- [x] **公开测试版打包与独立冒烟验收（v0.1.0 Beta）**：通过 `desktop/build_desktop.py` 完成打包前（111 文件）与打包后（7 文件）双次隐私零泄漏审计，生成 `dist/release_v0.1.0_beta/`（含 `MemoryOS-Setup-0.1.0.exe` 45.33 MB、`MemoryOS-Portable-0.1.0.zip` 64.85 MB、`SHA256SUMS.txt`、`README.txt`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`、`CHANGELOG.md`）；并在无控制台 + 剥离 Python/Node `PATH` + 中文带空格路径下实测 `MemoryOS.exe --smoke-test` 通过（`rc=0`）；详报告见 `docs/PHASE3_BATCH1_REPORT.md`。
+
+### 后续接力待办（Phase 3 第二～四批）
+1. 在具备 JDK 17 + Android SDK 的环境中编译 `frontend/android/` 生成可安装测试 APK，并在真机验证。
+2. 增加应用内可选界面锁屏密码交互、Capacitor 原生生物识别/SQLite 插件与局域网二维码图形渲染。
+3. 补齐私人同步服务器 Docker Compose + PostgreSQL 多用户服务端隔离部署。
+4. 扩展 Gemini / Claude / DeepSeek 历史记录专用导入适配器与年度回顾/时间胶囊提醒。
 
 ### 已知工程经验记录（便于后续模型接力）
 - SQLite 中 `conversations` 与 `messages` 存在 `ON DELETE CASCADE` 外键约束：**严禁**对 `conversations` 使用 `INSERT OR REPLACE`（会导致重命名会话时级联删除子消息），必须使用 `INSERT ... ON CONFLICT(conversation_id) DO UPDATE SET ...`（已修复并通过集成测试）。

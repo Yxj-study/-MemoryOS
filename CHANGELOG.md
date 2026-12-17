@@ -2,6 +2,17 @@
 
 所有显著变更均按时间记录于此。
 
+## [0.1.0-beta] - 2026-12-17（第三阶段第一批：多用户公开测试版、无服务器移动端与安全分发）
+
+### 新增与重构
+- **彻底分离开发者数据与公开软件**：新增白名单发布采集与自动隐私/密钥扫描器（`scripts/release_privacy_audit.py`），打包前后双次扫描，发现任何个人标识、API Key、`.env`、`.sqlite`、`.jsonl` 或日志即中止构建；原开发者本机个人数据目录完整保留不受影响。
+- **无服务器 Local-First 独立客户端引擎（`frontend/src/engine/`）**：实现客户端 IndexedDB 持久化（带 Local-First 同步信封字段与内容哈希）、客户端 CJK/EN BM25 检索与「往日的我」硬时间防火墙、客户端隐私守卫（零静默云端降级）、OpenAI-Compatible 云端直连流式对话与离线操作队列——手机端与 PWA 在无 FastAPI 服务或电脑关机时可 100% 独立使用。
+- **8 步通用新用户初始化与硬件三档适配**：面向所有新用户的空白空间初始化，支持自由命名与随机 AI 灵感取名、四款梧桐叶专属 SVG 头像与交流风格选择、硬件自动检测（`GET /api/v1/system/hardware`）与轻量/均衡/完全本地三档运行模式，内置智谱 GLM / DeepSeek / 通义千问 / OpenAI / Ollama 官方申请指引。
+- **独立手机端交互与 PWA / Capacitor 原生工程**：实现 `<768px` 底部五栏导航（首页 / 记忆 / 突出对话按钮 / 时光 / 我的）、随手拍照与显式授权语音输入、PWA `manifest.webmanifest` + `sw.js` 离线缓存与定制图标，并生成同步完整的 Capacitor Android（`frontend/android/`）与 iOS（`frontend/ios/`）原生工程。
+- **局域网一次性配对与冲突保留双向同步（Schema v003）**：新增 `memoryos/sync/manager.py` 与 `/api/v1/sync/*` 接口，支持 5 分钟单次配对码（不含 API Key）、可撤销设备令牌、并发修改双版本冲突保留与非信任来源（Origin）拦截。
+- **公开测试版 Windows 分发包与全套文档**：生成 `MemoryOS-Setup-0.1.0.exe`、`MemoryOS-Portable-0.1.0.zip`、`SHA256SUMS.txt`、`PRIVACY.md`、`INSTALL.md`、`FAQ.md`、`README_CN.md`、`CONTRIBUTING.md`、`RELEASE.md`、`LICENSE`、`THIRD_PARTY_NOTICES.txt` 与 `docs/MOBILE_BUILD_GUIDE.md`。
+- **实测验证**：全量 24 / 24 项后端、隐私安全、同步冲突、跨用户隔离及 Playwright 桌面端 + 390×844 无服务器离线移动端双向同步与关机续用实测通过；Android APK（缺 JDK 17/Android SDK）与 iOS IPA（缺 macOS/Xcode）明确标记为待对应 SDK 环境构建验证。
+
 ## [0.2.1] - 2026-12-17（第二阶段真实使用验收与桌面安装包交付）
 
 ### 新增与交付
