@@ -14,21 +14,32 @@
 
 ---
 
-## 2. Android APK 构建步骤（需 JDK 17 + Android Studio / Android SDK）
+## 2. Android APK 构建方式（推荐方式 A，本机无需安装 Android Studio）
+
+### 方式 A：GitHub Actions 免费云端一键构建 APK（推荐）
+已内置工作流 `.github/workflows/build-android-apk.yml`（自动执行隐私扫描 → 安装 JDK 21 与官方 Android SDK → 编译可直接安装的 APK）：
+1. 在 GitHub 新建一个私有或公开仓库（例如 `MemoryOS`）。
+2. 在本机执行一次推送（仅推送代码，`.gitignore` 已隔离所有个人数据与 `.env`）：
+   ```bash
+   git remote add origin https://github.com/<你的用户名>/MemoryOS.git
+   git push -u origin master
+   ```
+3. 打开 GitHub 仓库顶部的 **Actions → Build Android APK (MemoryOS 拾忆)**，等待约 2～3 分钟构建完成，在页面底部 **Artifacts** 点击下载 **`MemoryOS-Android-APK`**，解压出 `MemoryOS-Shiyi-v0.1.0-beta-debug.apk` 发到手机直接安装即可。
+4. 同时仓库内置了 `.github/workflows/deploy-pwa-pages.yml`，在仓库 `Settings → Pages → Source` 选择 **GitHub Actions**，即可获得永久 HTTPS 网址，安卓与 iPhone 均可直接「添加到主屏幕」离线使用。
+
+### 方式 B：本机编译（需 JDK 21 + Android Studio / Android SDK 36）
 
 ```bash
 cd frontend
 npm install
 npm run build
-npx cap sync android
+npx cap copy android
 
-# 方式 A：使用 Android Studio 打开 frontend/android 进行真机调试或生成签名 APK
-npx cap open android
-
-# 方式 B：命令行构建 Debug / Release APK（需已配置 JAVA_HOME=JDK17 与 ANDROID_HOME）
+# 使用 Android Studio 打开 frontend/android 点 Build -> Build APK(s)
+# 或命令行构建（需已配置 JAVA_HOME=JDK21 与 ANDROID_HOME）：
 cd android
 ./gradlew assembleDebug
-# Release 构建前请在 android/app/build.gradle 配置你自己的 keystore 签名信息：
+# Release 签名构建：通过环境变量提供 MEMORYOS_KEYSTORE_PATH / PASSWORD / ALIAS 后执行：
 ./gradlew assembleRelease
 ```
 
