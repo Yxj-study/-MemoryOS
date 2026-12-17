@@ -1,6 +1,7 @@
 @echo off
 chcp 65001 >nul
-title 拾忆 · MemoryOS
+setlocal
+title MemoryOS - Shiyi
 cd /d "%~dp0"
 
 where python >nul 2>nul
