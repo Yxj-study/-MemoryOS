@@ -12,6 +12,25 @@ from pathlib import Path
 # Prevent Windows OpenMP duplicate libiomp5md.dll abort when FAISS + PyTorch coexist
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
+
+def _ensure_std_streams() -> None:
+    """In PyInstaller console=False windowed mode, sys.stdout/sys.stderr are None on double-click."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        log_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "MemoryOS" / "data" / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_fp = open(log_dir / "desktop.log", "a", encoding="utf-8", buffering=1)
+    except Exception:
+        log_fp = open(os.devnull, "w", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = log_fp
+    if sys.stderr is None:
+        sys.stderr = log_fp
+
+
+_ensure_std_streams()
+
 import uvicorn
 
 from memoryos.api.app import create_app
@@ -64,7 +83,13 @@ def main() -> int:
     app = create_app(service=service)
 
     server = uvicorn.Server(
-        uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=port,
+            log_config=None,
+            access_log=False,
+        )
     )
     server_thread = threading.Thread(target=server.run, daemon=True)
     server_thread.start()
