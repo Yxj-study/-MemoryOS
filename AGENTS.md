@@ -58,7 +58,7 @@
 - [x] 后端第二阶段扩展：Windows 系统凭据管理器（`security/secrets.py`）、持久化偏好/专题记忆册/里程碑/收藏（`storage/settings_store.py`）、防 Zip Slip / 防 Zip Bomb 安全解压与可暂停/取消/续传的 ChatGPT 异步导入队列（`importers/jobs.py`）、SSE 流式对话（`POST /api/v1/chat/stream`）、记忆合并/详情版本链、知识图谱数据接口与 FastAPI 自动托管 `frontend/dist`。
 - [x] 完整独立前端 `E:\MemoryOS\frontend`（React 19 + TypeScript + Vite + Tailwind CSS + Framer Motion + Zustand + TanStack Query + D3.js + Markdown/KaTeX/代码高亮），11 大页面 + 7 步首次启动引导 + 7 步 ChatGPT 导入向导 + 浅/深双主题 + 右侧溯源抽屉 + `Ctrl+K` 快捷搜索。
 - [x] Windows 一键启动（`启动拾忆.bat`、`停止拾忆.bat`、`环境检查与修复.bat`、`创建桌面快捷方式.bat`）与独立桌面软件封装工程（`desktop/memoryos_desktop.py`、`MemoryOS.spec`、`installer.iss`、`shiyi.ico`）。
-- [x] 实测验证：`python -m pytest E:\MemoryOS\tests -v` **19/19 全部通过（20.49s）**，涵盖原有 16 项 + 第 2 阶段后端集成测试 + **Playwright 真实 Microsoft Edge 浏览器全流程 E2E 交互测试（0 页面错误）**，10 张实测截图归档于 `docs/screenshots/`。
+- [x] 实测验证：`python -m pytest E:\MemoryOS\tests -v` **20/20 全部通过（21.84s）**；真实 `BAAI/bge-m3` + `Ollama qwen3.5:9b` / `deepseek-r1:8b` 验收通过（见 `docs/REAL_MODEL_TEST_REPORT.md`）；1k/10k/100k 合成压测通过（见 `docs/PERFORMANCE_REPORT.md`）；独立桌面程序 `dist/MemoryOS/MemoryOS.exe`（169.08 MB）与 Windows 安装包 `dist/installer/MemoryOS_Shiyi_Setup_0.2.0.exe`（45.28 MB）构建并实测剥离 Python/Node `PATH` 独立启动及重装数据保全通过。
 
 ### 已知工程经验记录（便于后续模型接力）
 - SQLite 中 `conversations` 与 `messages` 存在 `ON DELETE CASCADE` 外键约束：**严禁**对 `conversations` 使用 `INSERT OR REPLACE`（会导致重命名会话时级联删除子消息），必须使用 `INSERT ... ON CONFLICT(conversation_id) DO UPDATE SET ...`（已修复并通过集成测试）。

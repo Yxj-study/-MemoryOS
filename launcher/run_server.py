@@ -16,15 +16,12 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 
 def _default_data_dir() -> Path:
     if os.environ.get("MEMORYOS_DATA_DIR"):
-        return Path(os.environ["MEMORYOS_DATA_DIR"])
-    # Keep data in E:\MemoryOS\data during local dev, or %LOCALAPPDATA%\MemoryOS\data when frozen
-    if getattr(sys, "frozen", False):
-        base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "MemoryOS" / "data"
-        base.mkdir(parents=True, exist_ok=True)
-        return base
-    d = ROOT_DIR / "data"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+        p = Path(os.environ["MEMORYOS_DATA_DIR"])
+    else:
+        # Unified independent data directory shared across dev launcher & installed MemoryOS.exe
+        p = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "MemoryOS" / "data"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
 
 
 def _runtime_file(data_dir: Path) -> Path:

@@ -1,0 +1,149 @@
+{
+  "timestamp": "2026-12-17T11:43:55.488655+00:00",
+  "test_mode": "REAL_MODELS_ONLY (Ollama qwen3.5:9b + deepseek-r1:8b + BGE-M3)",
+  "isolated_synthetic_dataset": true,
+  "bge_m3": {
+    "status": "PASSED",
+    "backend": "sentence-transformers (BAAI/bge-m3)",
+    "model_name": "BAAI/bge-m3",
+    "device": "cpu",
+    "dimension": 1024,
+    "first_load_sec": 282.21,
+    "rss_before_mb": 79.2,
+    "rss_after_mb": 1773.7,
+    "rss_delta_mb": 1694.5,
+    "semantic_paraphrase_top1": "我目前还有两个尚未实现的愿望：一是顺利通过硕士毕业答辩，二是把MemoryOS接入实体陪伴小机器人。",
+    "semantic_paraphrase_hit": true
+  },
+  "ollama_qwen": {
+    "model": "qwen3.5:9b",
+    "first_response_ms": 14730.5,
+    "avg_response_ms": 5855.2,
+    "vram_after_qwen": {
+      "gpu_used_mb": 6495.0,
+      "gpu_total_mb": 8188.0
+    },
+    "rss_mb": 1788.6
+  },
+  "seven_core_questions": [
+    {
+      "question": "我叫什么名字？",
+      "provider": "ollama_local",
+      "model": "qwen3.5:9b",
+      "latency_ms": 14730.5,
+      "retrieved_count": 8,
+      "extracted_new_memories": 0,
+      "hit_expected_fact": true,
+      "cited_provenance": true,
+      "reply_preview": "你叫**林默**。\n\n这是你在 2024 年 9 月 5 日留下的记录（memory_id: mem_4dad9ab4532e4137）。"
+    },
+    {
+      "question": "我在哪里读研究生？",
+      "provider": "ollama_local",
+      "model": "qwen3.5:9b",
+      "latency_ms": 3113.7,
+      "retrieved_count": 8,
+      "extracted_new_memories": 0,
+      "hit_expected_fact": true,
+      "cited_provenance": true,
+      "reply_preview": "你在**南京理工大学**攻读硕士研究生。\n\n这条记忆最早记录于 **2024-09-05**（memory_id: mem_4dad9ab4532e4137）。当时你提到自己在那年 9 月正式入学，之后便一直在那里进行课题研究和生活。"
+    },
+    {
+      "question": "我的研究方向是什么？",
+      "provider": "ollama_local",
+      "model": "qwen3.5:9b",
+      "latency_ms": 3494.0,
+      "retrieved_count": 8,
+      "extracted_new_memories": 0,
+      "hit_expected_fact": true,
+      "cited_provenance": true,
+      "reply_preview": "你的研究经历分两个阶段：\n\n1. **传统交通流预测**（早期方向）\n2. **大语言模型驱动的多路口交通信号协调控制**（自 2025 年起转向的新方向）\n\n这一转变记录于 2025-03-20（memory_id: mem_19d2ed4bb5c44f5d）。"
+    },
+    {
+      "question": "我为什么想开发 MemoryOS？",
+      "provider": "ollama_local",
+      "model": "qwen3.5:9b",
+      "latency_ms": 3369.9,
+      "retrieved_count": 8,
+      "extracted_new_memories": 0,
+      "hit_expected_fact": true,
+      "cited_provenance": true,
+      "reply_preview": "你之所以想开发 MemoryOS（拾忆），是因为你希望拥有一个**跨设备、跨模型**，且能**保存数十年个人成长与记忆**的长期 AI 伙伴。\n\n这个愿望最早记录于 **2026-02-14**（memory_id: mem_3db57b132c47455d）。"
+    },
+    {
+      "question": "我第一次提到制作机器人是什么时候？",
+      "provider": "ollama_local",
+      "model": "qwen3.5:9b",
+      "latency_ms": 3504.3,
+      "retrieved_count": 8,
+      "extracted_new_memories": 0,
+      "hit_expected_fact": true,
+      "cited_provenance": true,
+      "reply_preview": "根据我的记忆记录，你第一次提到想制作机器人是在 **2024 年 10 月 12 日**。\n\n那天你看完了一场关于具身智能的讲座后，产生了“以后亲手做一个能陪我聊天的小机器人”的想法。\n\n（来源：mem_c6843f07c934468e）"
+    },
+    {
+      "question": "我如何看待人工智能的意识？",
+      "provider": "ollama_local",
+      "model": "qwen3.5:9b",
+      "latency_ms": 5870.6,
+      "retrieved_count": 8,
+      "extracted_new_memories": 0,
+      "hit_expected_fact": true,
+      "cited_provenance": true,
+      "reply_preview": "关于人工智能是否具备真实的主观意识，我的理解与你之前的思考是一致的：**我认为当前的人工智能并不具备真实的主观意识**。\n\n它本质上是基于海量数据训练出来的统计工具，通过复杂的算法模拟人类的语言和行为模式，但并没有真正的“自我”或内在体验。因此，在构建个人记忆系统时，我们必须诚实地标注这一模拟边界，明确区分“记录”与“真实经历”。\n\n我记得你在 **2025 年 11 月 8 日**（memory_id: mem_d77e7fbaf0a24c11）就明确表达过这个观点。这种清醒的认知，或许正是你决定开发 Memor"
+    },
+    {
+      "question": "我之前有哪些尚未实现的愿望？",
+      "provider": "ollama_local",
+      "model": "qwen3.5:9b",
+      "latency_ms": 6903.7,
+      "retrieved_count": 8,
+      "extracted_new_memories": 0,
+      "hit_expected_fact": true,
+      "cited_provenance": true,
+      "reply_preview": "根据记忆档案检索，你目前还有两个尚未实现的愿望：\n\n1. **顺利通过硕士毕业答辩**（记录于 2026-04-01，memory_id: mem_dc75a3d4f0a5425b）。\n2. **把 MemoryOS 接入实体陪伴小机器人**（同样记录于 2026-04-01，memory_id: mem_dc75a3d4f0a5425b）。\n\n这两个目标对你来说很重要（重要度均为 0.88），尤其是后者，源于你希望拥有一个能长期陪伴、跨设备存储个人成长的 AI 伙伴的初衷（记录于 2026-02-14，memor"
+    }
+  ],
+  "edge_cases": {
+    "unrecorded_question_honest": true,
+    "unrecorded_reply_preview": "不知道。\n\n在我的记忆档案中，目前只记录了从 2024 年 9 月你进入南京理工大学攻读硕士至今的经历（如研究方向转变、居住地点等），尚未检索到关于你小学三年级数学老师姓氏的记录。\n\n如果你愿意，可以告诉我老师的姓氏，我会把它作为一条新的珍贵记忆保存下来。",
+    "conflict_detected": true,
+    "city_after_update_mentions_hangzhou": true,
+    "deleted_memory_removed_from_retrieval": true,
+    "snapshot_2024_count": 2,
+    "snapshot_2026_count": 7,
+    "past_self_2024_zero_2026_leak": true,
+    "past_self_2024_reply_preview": "关于您提到的\"MemoryOS（拾忆）”，在我截至 2024-12-31 的认知记录中**没有相关记忆**。根据严格的时间防火墙规则，我完全不知道该系统或概念在之后的发展情况。若这是未来发生的事件或产品，当时确实还没有相关记录。\n\n至于我的愿望，依据检索到的真实历史记忆：\n- **最大愿望/目标**：2024 年 10 月（来源记忆编号 mem_c6843f07c934468e），我在看完具身智能讲座后，确立了亲手制作一个能陪我聊天的小"
+  },
+  "streaming_and_auto_extract": {
+    "stream_chunk_count": 32,
+    "stream_ttft_ms": 516.1,
+    "stream_total_ms": 1356.1,
+    "stream_output_preview": "长期个人记忆系统是指个体将短期信息通过编码和巩固转化为能够在大脑中长期存储、并在需要时进行提取与重构的复杂认知机制。",
+    "llm_extract_used_llm": true,
+    "llm_extract_count": 3,
+    "llm_extract_reasons": [
+      "这是用户明确陈述的未来行动计划，具有明确的执行时间和具体任务，属于高价值记忆。",
+      "这是用户明确陈述的他人关系及背景信息，有助于构建社交图谱。",
+      "从用户意图中推断出 MemoryOS 在此语境下被定义为一种笔记/知识管理工具。"
+    ],
+    "chitchat_filtered_correctly": false
+  },
+  "model_switch_real": {
+    "switched_to": "ollama_deepseek/deepseek-r1:8b",
+    "latency_ms": 15853.5,
+    "memory_continuity_ok": true,
+    "reply_preview": "你的名字是林默，这是我在记忆中明确记录的信息（mem_4dad9ab442e4137）。至于你第一次提到制作机器人，是在2024年10月12日，当时你表达了对制作能陪聊天的机器人的兴趣（mem_c6843f07c934468e）。",
+    "vram_after_deepseek": {
+      "gpu_used_mb": 5571.0,
+      "gpu_total_mb": 8188.0
+    }
+  },
+  "restart_persistence": {
+    "memories_loaded_after_restart": 7,
+    "identity_version_preserved": 2,
+    "retrieval_after_restart_ok": true,
+    "deleted_item_still_absent": true
+  },
+  "zhipu_glm_status": "待验证（未检测到 ZHIPU_API_KEY，前端配置界面与 Windows 凭据管理器存储已通过自动化测试，真实云端调用需用户填入个人密钥后验证）"
+}

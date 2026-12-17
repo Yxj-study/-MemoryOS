@@ -242,16 +242,21 @@ class OllamaProvider(LLMProvider):
         self.model = cfg.model
         self.is_local = True
 
+    def _trust_env(self) -> bool:
+        # Bypass Windows system proxy for local loopback Ollama endpoints!
+        lower = self.cfg.base_url.lower()
+        return not ("127.0.0.1" in lower or "localhost" in lower or "[::1]" in lower)
+
     async def is_available(self) -> bool:
         try:
-            async with httpx.AsyncClient(timeout=2.0) as client:
+            async with httpx.AsyncClient(timeout=3.0, trust_env=self._trust_env()) as client:
                 r = await client.get(self.cfg.base_url.rstrip("/") + "/api/tags")
                 return r.status_code == 200
         except Exception:
             return False
 
     async def list_remote_models(self) -> list[str]:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=5.0, trust_env=self._trust_env()) as client:
             r = await client.get(self.cfg.base_url.rstrip("/") + "/api/tags")
             r.raise_for_status()
             data = r.json()
@@ -293,11 +298,13 @@ class OllamaProvider(LLMProvider):
             "model": self.cfg.model,
             "messages": messages,
             "stream": True,
+            "think": False,
             "options": {"temperature": self.cfg.temperature if temperature is None else temperature},
         }
         if max_tokens is not None:
             payload["options"]["num_predict"] = max_tokens
-        async with httpx.AsyncClient(timeout=self.cfg.timeout_sec) as client:
+        in_think = False
+        async with httpx.AsyncClient(timeout=self.cfg.timeout_sec, trust_env=self._trust_env()) as client:
             async with client.stream("POST", url, json=payload) as resp:
                 resp.raise_for_status()
                 async for line in resp.aiter_lines():
@@ -306,8 +313,17 @@ class OllamaProvider(LLMProvider):
                     try:
                         obj = json.loads(line)
                         delta = obj.get("message", {}).get("content")
-                        if delta:
-                            yield str(delta)
+                        if not delta:
+                            continue
+                        s = str(delta)
+                        if "<think>" in s:
+                            in_think = True
+                            s = s.split("<think>", 1)[0]
+                        if "</think>" in s:
+                            in_think = False
+                            s = s.split("</think>", 1)[-1]
+                        if not in_think and s:
+                            yield s
                     except Exception:
                         continue
 
@@ -319,11 +335,14 @@ class OllamaProvider(LLMProvider):
         max_tokens: int | None = None,
         json_mode: bool = False,
     ) -> LLMResponse:
+        import re
+
         url = self.cfg.base_url.rstrip("/") + "/api/chat"
         payload: dict[str, Any] = {
             "model": self.cfg.model,
             "messages": messages,
             "stream": False,
+            "think": False,
             "options": {"temperature": self.cfg.temperature if temperature is None else temperature},
         }
         if json_mode:
@@ -332,12 +351,13 @@ class OllamaProvider(LLMProvider):
             payload["options"]["num_predict"] = max_tokens
 
         t0 = time.perf_counter()
-        async with httpx.AsyncClient(timeout=self.cfg.timeout_sec) as client:
+        async with httpx.AsyncClient(timeout=self.cfg.timeout_sec, trust_env=self._trust_env()) as client:
             resp = await client.post(url, json=payload)
             resp.raise_for_status()
             data = resp.json()
         lat_ms = (time.perf_counter() - t0) * 1000.0
-        text = data.get("message", {}).get("content", "")
+        raw_text = data.get("message", {}).get("content", "")
+        text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.S | re.I).strip() or raw_text.strip()
         return LLMResponse(
             content=text,
             provider=self.name,

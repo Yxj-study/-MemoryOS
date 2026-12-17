@@ -11,7 +11,8 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
-    data_dir = Path(os.environ.get("MEMORYOS_DATA_DIR", str(ROOT_DIR / "data")))
+    default_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "MemoryOS" / "data"
+    data_dir = Path(os.environ.get("MEMORYOS_DATA_DIR", str(default_dir)))
     rt_path = data_dir / ".runtime.json"
     if not rt_path.is_file():
         print("[拾忆] 当前未检测到正在运行的拾忆服务。")

@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller spec for building standalone Windows MemoryOS.exe (PyInstaller + Edge WebView2)
-# Build command: pyinstaller desktop/MemoryOS.spec --noconfirm
+# PyInstaller spec for standalone Windows MemoryOS.exe (PyInstaller + Edge WebView2 + System Tray)
+# Build: pyinstaller desktop/MemoryOS.spec --noconfirm
 
 from pathlib import Path
 
@@ -27,10 +27,56 @@ a = Analysis(
         "keyring.backends.Windows",
         "faiss",
         "rank_bm25",
+        "webview",
+        "pystray",
+        "PIL",
+        "psutil",
+        "docx",
+        "multipart",
     ],
     hookspath=[],
     runtime_hooks=[],
-    excludes=[],
+    excludes=[
+        "torch",
+        "torchvision",
+        "torchaudio",
+        "tensorflow",
+        "transformers",
+        "sentence_transformers",
+        "huggingface_hub",
+        "matplotlib",
+        "scipy",
+        "pandas",
+        "pyarrow",
+        "dask",
+        "distributed",
+        "numba",
+        "llvmlite",
+        "sklearn",
+        "sympy",
+        "nltk",
+        "spacy",
+        "cv2",
+        "IPython",
+        "jupyter",
+        "notebook",
+        "ipykernel",
+        "zmq",
+        "PyQt5",
+        "PyQt6",
+        "PySide2",
+        "PySide6",
+        "qtpy",
+        "tkinter",
+        "bokeh",
+        "black",
+        "yapf",
+        "pytest",
+        "playwright",
+        "langchain",
+        "langsmith",
+        "openai",
+    ],
     noarchive=False,
 )
 

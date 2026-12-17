@@ -122,7 +122,34 @@ class BGEM3EmbeddingProvider(EmbeddingProvider):
                 pass
 
 
+class OllamaEmbeddingProvider(EmbeddingProvider):
+    """GPU-accelerated local embedding via Ollama `/api/embed` (e.g. bge-m3, mxbai-embed-large, nomic-embed-text)."""
+
+    def __init__(self, model_name: str = "mxbai-embed-large:latest", base_url: str = "http://127.0.0.1:11434", dimension: int = 1024) -> None:
+        self.model_name = model_name
+        self.base_url = base_url.rstrip("/")
+        self.dimension = dimension
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, self.dimension), dtype=np.float32)
+        import httpx
+
+        trust_env = not ("127.0.0.1" in self.base_url or "localhost" in self.base_url)
+        with httpx.Client(timeout=60.0, trust_env=trust_env) as client:
+            resp = client.post(f"{self.base_url}/api/embed", json={"model": self.model_name, "input": texts})
+            resp.raise_for_status()
+            vecs = np.asarray(resp.json()["embeddings"], dtype=np.float32)
+        if vecs.ndim == 2 and vecs.shape[1] != self.dimension:
+            self.dimension = int(vecs.shape[1])
+        norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+        norms = np.where(norms > 0, norms, 1.0)
+        return vecs / norms
+
+
 def build_embedding_provider(settings: EmbeddingSettings) -> EmbeddingProvider:
     if settings.backend == "local-hash":
         return LocalHashEmbeddingProvider(model_name=settings.model_name or "local-hash-v1", dimension=settings.hash_dim)
+    if settings.backend == "ollama":
+        return OllamaEmbeddingProvider(model_name=settings.model_name or "mxbai-embed-large:latest")
     return BGEM3EmbeddingProvider(model_name=settings.model_name, device=settings.device)

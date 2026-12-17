@@ -310,14 +310,27 @@ class MemoryService:
             explicit_cloud_consent=explicit_cloud_consent,
         )
 
-        # 3. Persist assistant reply
+        # 3. Persist assistant reply (including invoked memory provenance!)
         asst_msg = Message(
             conversation_id=conversation_id,
             parent_message_id=user_msg.message_id,
             role=RoleType.ASSISTANT,
             content=llm_resp.content,
             privacy_level=privacy_level,
-            metadata={"provider": llm_resp.provider, "model": llm_resp.model},
+            metadata={
+                "provider": llm_resp.provider,
+                "model": llm_resp.model,
+                "is_local": llm_resp.is_local,
+                "retrieved_memories": [
+                    {
+                        "memory_id": r.memory.memory_id,
+                        "content": r.memory.content,
+                        "event_time": r.memory.event_time.isoformat(),
+                        "score": round(r.score, 4),
+                    }
+                    for r in results
+                ],
+            },
         )
         self.ledger.append("messages", asst_msg)
         self.db.upsert_message(asst_msg)

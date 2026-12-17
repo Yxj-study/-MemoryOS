@@ -105,6 +105,9 @@ export function ChatPage() {
               provider: typeof m.metadata?.provider === "string" ? m.metadata.provider : undefined,
               model: typeof m.metadata?.model === "string" ? m.metadata.model : undefined,
               isLocal: typeof m.metadata?.is_local === "boolean" ? m.metadata.is_local : undefined,
+              retrieved: Array.isArray(m.metadata?.retrieved_memories)
+                ? (m.metadata.retrieved_memories as LocalChatMsg["retrieved"])
+                : undefined,
             }))
         );
       })
@@ -590,7 +593,12 @@ export function ChatPage() {
                         </div>
                         {m.extracted.map((em) => (
                           <div key={em.memory_id} className="flex items-start justify-between gap-2 text-xs bg-card p-2.5 rounded-xl border border-border">
-                            <span className="text-ink leading-relaxed">{em.content}</span>
+                            <div className="space-y-1">
+                              <div className="text-ink leading-relaxed">{em.content}</div>
+                              {em.extraction_reason && (
+                                <div className="text-[11px] text-ink-subtle">记住原因：{em.extraction_reason}</div>
+                              )}
+                            </div>
                             <div className="flex items-center gap-1 shrink-0">
                               <Button size="icon" variant="primary" title="确认保留" onClick={() => handleConfirmExtracted(m.id, em.memory_id, true)}>
                                 <Check className="w-3.5 h-3.5" />

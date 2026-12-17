@@ -62,9 +62,11 @@ class LLMSettings(BaseModel):
             ),
             "ollama_local": LLMProviderConfig(
                 kind="ollama",
+                label="Ollama 本地模型",
                 base_url=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
-                model=os.environ.get("OLLAMA_MODEL", "qwen2.5:7b"),
+                model=os.environ.get("OLLAMA_MODEL", "qwen3.5:9b"),
                 max_context_tokens=32768,
+                timeout_sec=120.0,
             ),
         }
     )
@@ -111,9 +113,21 @@ class DigitalLegacySettings(BaseModel):
     notes: str = "默认仅允许授权继承人访问公开记忆，高度敏感记忆按删除规则销毁。"
 
 
+def default_user_data_dir() -> Path:
+    """Unified independent user data directory shared by dev launcher & installed desktop app."""
+    env_dir = os.environ.get("MEMORYOS_DATA_DIR")
+    if env_dir:
+        return Path(env_dir)
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "MemoryOS" / "data"
+    else:
+        base = Path.home() / ".memoryos" / "data"
+    return base
+
+
 class MemoryOSConfig(BaseModel):
-    data_dir: Path = Field(default_factory=lambda: Path("./data"))
-    schema_version: int = 1
+    data_dir: Path = Field(default_factory=default_user_data_dir)
+    schema_version: int = 2
     llm: LLMSettings = Field(default_factory=LLMSettings)
     embedding: EmbeddingSettings = Field(default_factory=EmbeddingSettings)
     reranker: RerankerSettings = Field(default_factory=RerankerSettings)

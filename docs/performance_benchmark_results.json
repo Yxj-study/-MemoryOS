@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-12-17T11:46:08.418639+00:00",
+  "note": "全部为明确标注的合成测试数据（local-hash 256维）；非真实用户私人数据。",
+  "tiers": [
+    {
+      "scale": 1000,
+      "dataset_label": "SYNTHETIC_BENCHMARK (local-hash 256d)",
+      "db_and_ledger_write_sec": 0.05,
+      "faiss_index_build_sec": 0.24,
+      "total_import_sec": 0.29,
+      "import_throughput_mem_per_sec": 3488.1,
+      "cold_startup_ms": 78.36,
+      "retrieval_p50_ms": 54.94,
+      "retrieval_p95_ms": 65.31,
+      "early_needle_recalled": true,
+      "duplicate_index_entries": 0,
+      "sqlite_db_mb": 0.77,
+      "jsonl_ledger_mb": 0.88,
+      "faiss_index_mb": 0.98,
+      "rss_memory_mb": 92.76
+    },
+    {
+      "scale": 10000,
+      "dataset_label": "SYNTHETIC_BENCHMARK (local-hash 256d)",
+      "db_and_ledger_write_sec": 0.74,
+      "faiss_index_build_sec": 7.13,
+      "total_import_sec": 7.88,
+      "import_throughput_mem_per_sec": 1269.7,
+      "cold_startup_ms": 39.19,
+      "retrieval_p50_ms": 92.11,
+      "retrieval_p95_ms": 127.92,
+      "early_needle_recalled": true,
+      "duplicate_index_entries": 0,
+      "sqlite_db_mb": 6.46,
+      "jsonl_ledger_mb": 8.82,
+      "faiss_index_mb": 9.77,
+      "rss_memory_mb": 104.84,
+      "stability_checks": {
+        "repeated_200_recall_rss_before_mb": 104.84,
+        "repeated_200_recall_rss_after_mb": 104.21,
+        "rss_drift_mb": -0.63,
+        "concurrent_8threads_200ops_sqlite_lock_errors": 0
+      }
+    },
+    {
+      "scale": 100000,
+      "dataset_label": "SYNTHETIC_BENCHMARK (local-hash 256d)",
+      "db_and_ledger_write_sec": 15.54,
+      "faiss_index_build_sec": 63.94,
+      "total_import_sec": 79.48,
+      "import_throughput_mem_per_sec": 1258.2,
+      "cold_startup_ms": 135.78,
+      "retrieval_p50_ms": 99.52,
+      "retrieval_p95_ms": 134.47,
+      "early_needle_recalled": true,
+      "duplicate_index_entries": 0,
+      "sqlite_db_mb": 63.91,
+      "jsonl_ledger_mb": 88.6,
+      "faiss_index_mb": 97.66,
+      "rss_memory_mb": 215.48
+    }
+  ]
+}

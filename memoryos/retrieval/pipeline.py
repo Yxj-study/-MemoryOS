@@ -107,32 +107,52 @@ class HybridRetrievalPipeline:
         if as_of_time is not None and (eff_end is None or eff_end > as_of_time):
             eff_end = as_of_time
 
-        # Step 1: Hard pre-filter at DB level (enforces temporal firewall & privacy!)
-        candidates = self.db.list_memories(
-            memory_types=memory_types,
-            privacy_levels=privacy_levels,
-            as_of_time=as_of_time,
-            start_time=eff_start,
-            end_time=eff_end,
-            limit=2000,
+        # Step 1 & 2: Scale-aware candidate retrieval (supports 100k+ memories while enforcing strict temporal firewall!)
+        unbounded_live = (
+            as_of_time is None
+            and eff_start is None
+            and eff_end is None
+            and memory_types is None
+            and privacy_levels is None
         )
-        # Fallback if explicit year filter yielded 0 memories (broaden to as_of_time only)
-        if not candidates and (pq.start_time or pq.end_time) and start_time is None and end_time is None:
+        if unbounded_live and self.vector_index.index is not None and self.vector_index.index.ntotal > 2000:
+            # Fast O(N_vec) FAISS full-index scan across all 100k+ memories, then hydrate exact hits + recent pool for BM25
+            vec_raw = self.vector_index.search(query, top_k=max(k * 6, 40), allowed_ids=None)
+            vec_mems = [
+                m
+                for m in self.db.get_memories_by_ids([mid for mid, _ in vec_raw])
+                if m.status.value == "active"
+            ]
+            recent_pool = self.db.list_memories(limit=600)
+            mem_by_id: dict[str, MemoryItem] = {m.memory_id: m for m in recent_pool}
+            for m in vec_mems:
+                mem_by_id[m.memory_id] = m
+            candidates = list(mem_by_id.values())
+            if not candidates:
+                return [], pq
+            vec_hits = [(mid, sc) for mid, sc in vec_raw if mid in mem_by_id]
+        else:
             candidates = self.db.list_memories(
                 memory_types=memory_types,
                 privacy_levels=privacy_levels,
                 as_of_time=as_of_time,
-                limit=2000,
+                start_time=eff_start,
+                end_time=eff_end,
+                limit=5000,
             )
+            if not candidates and (pq.start_time or pq.end_time) and start_time is None and end_time is None:
+                candidates = self.db.list_memories(
+                    memory_types=memory_types,
+                    privacy_levels=privacy_levels,
+                    as_of_time=as_of_time,
+                    limit=5000,
+                )
+            if not candidates:
+                return [], pq
+            mem_by_id = {m.memory_id: m for m in candidates}
+            allowed_ids = set(mem_by_id.keys())
+            vec_hits = self.vector_index.search(query, top_k=max(k * 4, 25), allowed_ids=allowed_ids)
 
-        if not candidates:
-            return [], pq
-
-        mem_by_id: dict[str, MemoryItem] = {m.memory_id: m for m in candidates}
-        allowed_ids = set(mem_by_id.keys())
-
-        # Step 2: Vector search (FAISS) + Lexical search (BM25)
-        vec_hits = self.vector_index.search(query, top_k=max(k * 4, 25), allowed_ids=allowed_ids)
         docs = [(m.memory_id, f"{m.summary} {m.content} {' '.join(m.related_entities)} {' '.join(m.tags)}") for m in candidates]
         bm25_hits = self.bm25.search(query, docs, top_k=max(k * 4, 25))
 

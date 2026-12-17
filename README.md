@@ -105,6 +105,10 @@ pytest -v
 
 | 文档 | 内容说明 |
 | :--- | :--- |
+| [USER_GUIDE.md](docs/USER_GUIDE.md) | 零命令行中文图形化普通用户使用手册（配全流程实测截图） |
+| [REAL_MODEL_TEST_REPORT.md](docs/REAL_MODEL_TEST_REPORT.md) | 真实 Ollama（qwen3.5:9b / deepseek-r1:8b）与 BGE-M3 验收报告 |
+| [PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md) | 1,000 / 10,000 / 100,000 合成记忆规模性能与稳定性压测报告 |
+| [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | 已知问题、客观边界与待验证项目清单 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 系统分层架构、技术选型理由、8GB 显存调度与 API 设计 |
 | [MEMORY_DESIGN.md](MEMORY_DESIGN.md) | 7 层记忆模型、时间字段体系、遗忘衰减、冲突版本与「往日的我」防泄漏设计 |
 | [MIGRATION.md](MIGRATION.md) | 开放主账本格式、3-2-1 备份、数字记忆包结构与跨设备/跨模型迁移协议 |

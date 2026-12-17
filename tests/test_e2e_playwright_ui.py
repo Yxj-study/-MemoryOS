@@ -129,7 +129,7 @@ def test_playwright_full_gui_user_journey(tmp_path: Path):
             page.get_by_test_id("onboarding-modal").wait_for(state="hidden", timeout=5000)
 
             # Verify personalized greeting & clean empty guide (ZERO fake data)
-            assert "杰少" in page.get_by_test_id("home-greeting").inner_text()
+            playwright_sync.expect(page.get_by_test_id("home-greeting")).to_contain_text("杰少", timeout=5000)
             page.get_by_test_id("home-empty-guide").wait_for(state="visible")
             page.screenshot(path=str(SCREENSHOT_DIR / "02_home_empty_light.png"))
 

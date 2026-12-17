@@ -26,6 +26,8 @@ export interface MemoryItem {
   pinned: boolean;
   recall_count: number;
   favorited?: boolean;
+  extraction_reason?: string;
+  subject_scope?: "self" | "other" | "quoted";
 }
 
 export interface ConversationItem {

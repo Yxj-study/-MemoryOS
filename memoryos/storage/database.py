@@ -241,8 +241,9 @@ class MemoryDatabase:
                     importance, confidence, origin_kind, status, privacy_level,
                     source_id, source_quote, related_entities_json, tags_json,
                     version, supersedes_id, linked_memory_ids_json,
-                    pinned, recall_count, last_recalled_at, content_hash
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    pinned, recall_count, last_recalled_at, content_hash,
+                    extraction_reason, subject_scope
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
                 (
                     mem.memory_id,
@@ -273,6 +274,8 @@ class MemoryDatabase:
                     mem.recall_count,
                     _iso(mem.last_recalled_at),
                     mem.content_hash,
+                    mem.extraction_reason,
+                    mem.subject_scope,
                 ),
             )
 
@@ -280,6 +283,77 @@ class MemoryDatabase:
         with self.connect() as conn:
             row = conn.execute("SELECT * FROM memories WHERE memory_id=?", (memory_id,)).fetchone()
             return self._row_to_memory(row) if row else None
+
+    def get_memories_by_ids(self, memory_ids: list[str]) -> list[MemoryItem]:
+        if not memory_ids:
+            return []
+        out: list[MemoryItem] = []
+        # Chunk to stay well under SQLite 999 bind parameter limit
+        with self.connect() as conn:
+            for i in range(0, len(memory_ids), 500):
+                chunk = memory_ids[i : i + 500]
+                ph = ",".join("?" for _ in chunk)
+                rows = conn.execute(
+                    f"SELECT * FROM memories WHERE memory_id IN ({ph}) AND status != 'deleted'",
+                    chunk,
+                ).fetchall()
+                out.extend(self._row_to_memory(r) for r in rows)
+        return out
+
+    def bulk_upsert_memories(self, memories: list[MemoryItem]) -> None:
+        if not memories:
+            return
+        rows = [
+            (
+                mem.memory_id,
+                mem.memory_type.value,
+                mem.content,
+                mem.summary,
+                _iso(mem.created_at),
+                _iso(mem.event_time),
+                _iso(mem.updated_at),
+                _iso(mem.source_created_at),
+                _iso(mem.imported_at),
+                _iso(mem.known_at),
+                _iso(mem.valid_from),
+                _iso(mem.valid_to),
+                mem.importance,
+                mem.confidence,
+                mem.origin_kind.value,
+                mem.status.value,
+                mem.privacy_level.value,
+                mem.source_id,
+                mem.source_quote,
+                json.dumps(mem.related_entities, ensure_ascii=False),
+                json.dumps(mem.tags, ensure_ascii=False),
+                mem.version,
+                mem.supersedes_id,
+                json.dumps(mem.linked_memory_ids, ensure_ascii=False),
+                1 if mem.pinned else 0,
+                mem.recall_count,
+                _iso(mem.last_recalled_at),
+                mem.content_hash,
+                mem.extraction_reason,
+                mem.subject_scope,
+            )
+            for mem in memories
+        ]
+        with self.connect() as conn:
+            conn.executemany(
+                """
+                INSERT OR REPLACE INTO memories(
+                    memory_id, memory_type, content, summary,
+                    created_at, event_time, updated_at, source_created_at, imported_at,
+                    known_at, valid_from, valid_to,
+                    importance, confidence, origin_kind, status, privacy_level,
+                    source_id, source_quote, related_entities_json, tags_json,
+                    version, supersedes_id, linked_memory_ids_json,
+                    pinned, recall_count, last_recalled_at, content_hash,
+                    extraction_reason, subject_scope
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                rows,
+            )
 
     def delete_memory_hard(self, memory_id: str) -> bool:
         with self.connect() as conn:
@@ -648,6 +722,8 @@ class MemoryDatabase:
             recall_count=int(r["recall_count"]),
             last_recalled_at=_parse_dt(r["last_recalled_at"]),
             content_hash=r["content_hash"],
+            extraction_reason=r["extraction_reason"] if "extraction_reason" in r.keys() else "",
+            subject_scope=r["subject_scope"] if "subject_scope" in r.keys() else "self",
         )
 
     @staticmethod

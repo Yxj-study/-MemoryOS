@@ -486,7 +486,12 @@ def create_app(service: MemoryService | None = None, config: MemoryOSConfig | No
                     role=RoleType.ASSISTANT,
                     content=full_reply,
                     privacy_level=req.privacy_level,
-                    metadata={"provider": provider.name, "model": provider.model, "is_local": provider.is_local},
+                    metadata={
+                        "provider": provider.name,
+                        "model": provider.model,
+                        "is_local": provider.is_local,
+                        "retrieved_memories": retrieved_payload,
+                    },
                 )
                 svc.ledger.append("messages", asst_msg)
                 svc.db.upsert_message(asst_msg)

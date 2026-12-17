@@ -263,10 +263,22 @@ export function RightDetailDrawer() {
                         已置顶
                       </Badge>
                     )}
+                    {memDetail.memory.subject_scope && memDetail.memory.subject_scope !== "self" && (
+                      <Badge tone="warm">
+                        {memDetail.memory.subject_scope === "other" ? "他人信息" : "外部引用"}
+                      </Badge>
+                    )}
                   </div>
                   <Card className="p-4">
                     <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap">{memDetail.memory.content}</p>
+                    {memDetail.memory.extraction_reason && (
+                      <div className="mt-3 px-3 py-2 rounded-xl bg-accent-soft/70 text-[11px] text-accent leading-relaxed">
+                        <strong>为什么记住了这条信息：</strong>{memDetail.memory.extraction_reason}
+                      </div>
+                    )}
                     <div className="mt-3 pt-2.5 border-t border-border text-[11px] text-ink-subtle space-y-1">
+                      <div>归属范围：{memDetail.memory.subject_scope === "other" ? "他人信息" : memDetail.memory.subject_scope === "quoted" ? "外部引用" : "用户本人"}</div>
+                      <div>来源类型：{memDetail.memory.origin_kind === "model_inferred" ? "AI 推断" : "用户明确陈述"}</div>
                       <div>发生时间：{formatDate(memDetail.memory.event_time)}</div>
                       <div>认知时间：{formatDate(memDetail.memory.known_at)}</div>
                       <div>编号：{memDetail.memory.memory_id} · 版本 v{memDetail.memory.version}</div>

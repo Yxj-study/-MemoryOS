@@ -2,6 +2,22 @@
 
 所有显著变更均按时间记录于此。
 
+## [0.2.1] - 2026-12-17（第二阶段真实使用验收与桌面安装包交付）
+
+### 新增与交付
+- **独立 Windows 桌面程序与安装包**：使用 PyInstaller + Edge WebView2 + `pystray` 系统托盘封装 `dist/MemoryOS/MemoryOS.exe`（169.08 MB），并通过 Inno Setup 6.7.3 编译独立 Windows 安装程序 `dist/installer/MemoryOS_Shiyi_Setup_0.2.0.exe`（45.28 MB）；统一开发版与安装版默认数据目录为 `%LOCALAPPDATA%\MemoryOS\data`；实测在剥离 Python/Node.js 的 `PATH` 环境下独立启动及重装数据保全均通过。
+- **自动记忆引擎升级（Schema v002）**：新增 `extraction_reason`（AI 为什么记住了这条信息）与 `subject_scope`（`self` / `other` / `quoted`），过滤无意义寒暄（含多子句寒暄）与纯记忆查询提问，持久化每条回答引用的 `retrieved_memories` 列表，并在右侧详情抽屉与对话确认卡片直接展示。
+- **真实模型与规模压测验收**：
+  - 真实 `BAAI/bge-m3`（1024 维）+ 真实 `Ollama qwen3.5:9b` & `deepseek-r1:8b` 验收：7 大核心记忆问题 7/7 命中且附带 `memory_id` 溯源，6 大边界场景（未知诚实拒答、冲突更新、永久删除、2024 vs 2026 零未来泄漏、真实跨模型热切换与重启持久性）全部通过；智谱 GLM 云端真实调用明确标记为待验证。
+  - 1,000 / 10,000 / 100,000 合成记忆规模压测：10 万条规模下冷启动 `135.78 ms`、P95 检索延迟 `134.47 ms`、内存 `215.48 MB`、8 线程并发 WAL 0 锁冲突、0 重复索引。
+- **完整中文交付文档**：[USER_GUIDE.md](docs/USER_GUIDE.md)、[REAL_MODEL_TEST_REPORT.md](docs/REAL_MODEL_TEST_REPORT.md)、[PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md)、[KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。
+
+### 修复
+- 修复 Windows 开启系统代理时 `OllamaProvider` 误将 `127.0.0.1:11434` 走代理导致本地模型不可用的问题（强制 `trust_env=False`）。
+- 修复 Windows `faiss` 与 `torch` 共存时的 OpenMP 冲突（`KMP_DUPLICATE_LIB_OK=TRUE`）。
+- 修复 10 万级规模下先 SQLite `LIMIT 2000` 再过滤 FAISS 导致早期记忆召回盲区的问题。
+- 修复批处理 `.bat` 换行符与 `WindowsApps\python.exe` 假占位路径问题。
+
 ## [0.2.0] - 2026-12-17（Phase 2 完整可视化空间与 Windows 一键启动）
 
 ### 新增

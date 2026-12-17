@@ -83,6 +83,10 @@ class MemoryItem(BaseModel):
     last_recalled_at: datetime | None = None
     content_hash: str | None = None
 
+    # Auto-memory explainability & attribution (Phase 2 polish)
+    extraction_reason: str = ""
+    subject_scope: str = "self"  # self | other | quoted
+
 
 class EntityRelation(BaseModel):
     relation_id: str = Field(default_factory=lambda: new_id("rel"))
