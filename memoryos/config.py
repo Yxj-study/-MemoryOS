@@ -14,11 +14,19 @@ class LLMProviderConfig(BaseModel):
     model: str = ""
     api_key_env: str | None = None
     max_context_tokens: int = 32768
+    max_tokens: int = 2048
     temperature: float = 0.4
     timeout_sec: float = 60.0
+    label: str = ""
 
-    def resolve_api_key(self) -> str:
-        """Read API key strictly from environment variable (never hardcoded)."""
+    def resolve_api_key(self, provider_name: str | None = None) -> str:
+        """Read API key from OS Keyring first, then environment variable (never hardcoded)."""
+        from memoryos.security.secrets import SecretStore
+
+        if provider_name:
+            val = SecretStore.get_api_key(provider_name, env_var=self.api_key_env)
+            if val:
+                return val
         if not self.api_key_env:
             return ""
         return os.environ.get(self.api_key_env, "").strip()

@@ -102,10 +102,20 @@ class MemoryDatabase:
         with self.connect() as conn:
             conn.execute(
                 """
-                INSERT OR REPLACE INTO conversations(
+                INSERT INTO conversations(
                     conversation_id, title, source, external_id, source_created_at,
                     imported_at, updated_at, privacy_level, branch_metadata_json, content_hash
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(conversation_id) DO UPDATE SET
+                    title=excluded.title,
+                    source=excluded.source,
+                    external_id=excluded.external_id,
+                    source_created_at=excluded.source_created_at,
+                    imported_at=excluded.imported_at,
+                    updated_at=excluded.updated_at,
+                    privacy_level=excluded.privacy_level,
+                    branch_metadata_json=excluded.branch_metadata_json,
+                    content_hash=excluded.content_hash
                 """,
                 (
                     conv.conversation_id,
@@ -136,6 +146,30 @@ class MemoryDatabase:
                 (content_hash,),
             ).fetchone()
             return self._row_to_conv(row) if row else None
+
+    def get_conversation(self, conversation_id: str) -> Conversation | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM conversations WHERE conversation_id=?",
+                (conversation_id,),
+            ).fetchone()
+            return self._row_to_conv(row) if row else None
+
+    def delete_conversation_hard(self, conversation_id: str) -> bool:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM messages WHERE conversation_id=?", (conversation_id,))
+            cur = conn.execute("DELETE FROM conversations WHERE conversation_id=?", (conversation_id,))
+            return cur.rowcount > 0
+
+    def get_message(self, message_id: str) -> Message | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM messages WHERE message_id=?", (message_id,)).fetchone()
+            return self._row_to_msg(row) if row else None
+
+    def delete_message_hard(self, message_id: str) -> bool:
+        with self.connect() as conn:
+            cur = conn.execute("DELETE FROM messages WHERE message_id=?", (message_id,))
+            return cur.rowcount > 0
 
     def list_conversations(self, limit: int = 100) -> list[Conversation]:
         with self.connect() as conn:

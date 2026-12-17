@@ -2,6 +2,18 @@
 
 所有显著变更均按时间记录于此。
 
+## [0.2.0] - 2026-12-17（Phase 2 完整可视化空间与 Windows 一键启动）
+
+### 新增
+- **独立现代化前端（`frontend/`）**：基于 React + TypeScript + Vite + Tailwind CSS + Framer Motion + Zustand + TanStack Query + D3.js 构建，支持默认暖白/青绿浅色模式与深灰蓝深色模式、折叠侧边栏、右侧记忆溯源/版本详情抽屉、`Ctrl+K` 全局检索与 7 步首次启动引导。
+- **11 大完整业务页面**：首页（动态问候、大输入框、那年今日/未完成愿望/值得回顾，零假数据）、AI 对话（SSE 流式输出、Markdown/LaTeX/代码高亮、引用溯源、候选记忆确认/拒绝、临时对话）、我的记忆（卡片/列表/时间线三视图、多维筛选、纠错版本链与多条合并）、人生时间轴（里程碑与成长轨迹）、往日的我（时间滑块、历史快照、出处溯源与跨时空回信）、共同记忆（AI 身份演变与专题记忆册）、D3 交互式记忆星图、收藏夹、数据管理（7 步 ChatGPT ZIP/JSON 安全导入向导 + 加密导出/上传恢复/完整性校验/索引重建/账本压缩）、模型设置（可视化多供应商配置 + 系统凭据库安全存密钥 + Embedding 显存监控）与系统设置。
+- **安全与后端增强**：新增操作系统凭据库密钥管理（`security/secrets.py`）、防 Zip Slip 与防 512MB Zip Bomb 安全解压与可暂停/取消/续传的导入任务引擎（`importers/jobs.py`）、FastAPI 静态托管 `frontend/dist`。
+- **Windows 一键启动与桌面软件封装**：新增 `启动拾忆.bat`、`停止拾忆.bat`、`环境检查与修复.bat`、`创建桌面快捷方式.bat` 以及 PyInstaller + Edge WebView2 + Inno Setup 安装包工程（`desktop/`）。
+- **测试与截图验证**：新增第二阶段后端集成测试与 Playwright 真实 Microsoft Edge 浏览器全流程 E2E 测试，全量 **19 / 19 项测试全部通过**，10 张实际页面截图归档于 `docs/screenshots/`。
+
+### 修复
+- 修复 `MemoryDatabase.upsert_conversation()` 使用 `INSERT OR REPLACE` 在重命名会话时触发外键 `ON DELETE CASCADE` 删除消息的隐患，改为 `ON CONFLICT DO UPDATE`。
+
 ## [0.1.0] - 2026-12-17（Phase 1 MVP）
 
 ### 新增

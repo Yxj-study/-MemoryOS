@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas: #faf8f5;
+  --surface: #f3efe9;
+  --card: #ffffff;
+  --border: #e6e0d6;
+  --ink: #1e2421;
+  --ink-muted: #5f6863;
+  --ink-subtle: #8c9590;
+  --accent: #2c6d6a;
+  --accent-soft: rgba(44, 109, 106, 0.1);
+  --accent-fg: #ffffff;
+  --warm: #a67145;
+  --warm-soft: rgba(166, 113, 69, 0.12);
+  --danger: #b84a48;
+  --danger-soft: rgba(184, 74, 72, 0.1);
+}
+
+.dark {
+  --canvas: #11171a;
+  --surface: #161f23;
+  --card: #1b252a;
+  --border: rgba(220, 232, 228, 0.1);
+  --ink: #e8eeec;
+  --ink-muted: #98a8a3;
+  --ink-subtle: #697974;
+  --accent: #5ba9a3;
+  --accent-soft: rgba(91, 169, 163, 0.14);
+  --accent-fg: #0e1618;
+  --warm: #d49d6a;
+  --warm-soft: rgba(212, 157, 106, 0.15);
+  --danger: #df7471;
+  --danger-soft: rgba(223, 116, 113, 0.14);
+}
+
+html.font-sm {
+  font-size: 14px;
+}
+html.font-md {
+  font-size: 15px;
+}
+html.font-lg {
+  font-size: 16.5px;
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: "Inter", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+}
+
+/* Quiet minimal scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 138, 134, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 138, 134, 0.45);
+}
+
+/* Prose styling for Markdown + code + LaTeX */
+.prose-memory {
+  line-height: 1.72;
+  color: var(--ink);
+}
+.prose-memory p {
+  margin-bottom: 0.65rem;
+}
+.prose-memory p:last-child {
+  margin-bottom: 0;
+}
+.prose-memory pre {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.6rem 0;
+  font-size: 0.875em;
+}
+.prose-memory code {
+  background: var(--surface);
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.35rem;
+  font-size: 0.88em;
+}
+.prose-memory pre code {
+  background: transparent;
+  padding: 0;
+}
+.prose-memory ul,
+.prose-memory ol {
+  padding-left: 1.35rem;
+  margin: 0.4rem 0 0.7rem;
+}
+.prose-memory blockquote {
+  border-left: 2.5px solid var(--accent);
+  padding-left: 0.85rem;
+  color: var(--ink-muted);
+  margin: 0.6rem 0;
+}

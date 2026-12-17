@@ -13,11 +13,10 @@ def test_fastapi_end_to_end_routes_and_web_ui(make_service, tmp_path: Path):
     app = create_app(service=svc)
     client = TestClient(app)
 
-    # 1. Warm dark-mode Web UI & health
+    # 1. Served Web UI (built React SPA or fallback) & health
     r_ui = client.get("/")
     assert r_ui.status_code == 200
     assert "拾忆 · MemoryOS" in r_ui.text
-    assert "往日的我" in r_ui.text
 
     assert client.get("/api/v1/health").json()["status"] == "ok"
 
